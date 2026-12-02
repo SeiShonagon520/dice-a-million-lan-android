@@ -14,6 +14,7 @@ draw_roundrect(x - (_w / 2), y - (_h / 2), x + (_w / 2), y + (_h / 2), true);
 draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
 coop_draw_cjk(x, y, "双人合作", c_white, 1.25);
+coop_draw_cjk(x, y + (_h / 2) + 16, "作者: 诺子小姐", merge_color(c_white, c_yellow, 0.3), 0.78);
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
 draw_set_color(c_white);

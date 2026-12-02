@@ -146,6 +146,7 @@ switch (_type)
             }
             else
             {
+                global.coop.connect_started_at = current_time;
                 coop_log("tcp connected; sending HELLO");
                 coop_on_connected();
             }
@@ -167,7 +168,9 @@ switch (_type)
             }
             else
             {
-                global.coop.last_error = "连接失败，请确认房主 IP";
+                global.coop.last_error = (global.coop.net_mode == "relay")
+                    ? "无法连接云端服务器，请检查网络"
+                    : "连接失败，请确认房主 IP";
                 global.coop.state = "idle";
                 coop_log("tcp connect FAILED");
             }
@@ -205,15 +208,22 @@ switch (_type)
             }
             else if (_t == "ROOM")
             {
+                global.coop.connect_started_at = 0;
                 global.coop.role = _msg.role;
                 global.coop.code = _msg.code;
-                // Guest receives ROOM only when a host was already waiting → paired immediately.
+                global.coop.last_rx_time = current_time;
+                global.coop.ping_timer = 180;
+                global.coop.last_error = "";
+                // Guest receives ROOM only when a host was already waiting -> paired immediately.
                 // Host receives ROOM on create and must still wait for PEER_JOINED.
                 if (_msg.role == "guest")
                 {
                     global.coop.peer_present = true;
+                    global.coop.peer_is_bot = false;
+                    global.coop.peer_save_meta = undefined;
                     global.coop.state = "paired";
                     coop_log("state -> paired (role=guest, host was waiting)");
+                    coop_send_save_info();
                 }
                 else
                 {
@@ -224,18 +234,49 @@ switch (_type)
             else if (_t == "PEER_JOINED")
             {
                 global.coop.peer_present = true;
+                global.coop.peer_is_bot = (variable_struct_exists(_msg, "is_bot") && _msg.is_bot);
+                global.coop.peer_save_meta = undefined;
+                global.coop.peer_char_ide = "";
+                global.coop.peer_ready = false;
+                global.coop.last_rx_time = current_time;
+                global.coop.ping_timer = 180;
+                global.coop.last_error = "";
                 global.coop.state = "paired";
-                coop_log("state -> paired (PEER_JOINED)");
+                coop_log("state -> paired (PEER_JOINED is_bot=" + string(global.coop.peer_is_bot) + ")");
+                coop_send_save_info();
+                if (global.coop.my_char_ide != "")
+                    coop_send({ type: "CHAR_PICK", ide: global.coop.my_char_ide });
             }
             else if (_t == "PEER_LEFT")
             {
-                global.coop.peer_present = false;
-                global.coop.state = "paired_wait";
-                coop_log("state -> paired_wait (PEER_LEFT)");
+                if (global.coop.state == "in_run" && global.coop.is_coop_run)
+                {
+                    coop_handle_peer_disconnect("队友已断开");
+                }
+                else
+                {
+                    global.coop.peer_present = false;
+                    global.coop.peer_is_bot = false;
+                    global.coop.peer_char_ide = "";
+                    global.coop.peer_ready = false;
+                    global.coop.my_ready = false;
+                    global.coop.peer_save_meta = undefined;
+                    global.coop.state = "paired_wait";
+                    coop_log("state -> paired_wait (PEER_LEFT)");
+                }
             }
             else if (_t == "ERROR")
             {
                 global.coop.last_error = _msg.msg;
+                if (global.coop.state == "connecting" || global.coop.state == "connected")
+                {
+                    if (global.coop.socket >= 0)
+                    {
+                        network_destroy(global.coop.socket);
+                        global.coop.socket = -1;
+                    }
+                    global.coop.state = "idle";
+                }
                 coop_log("relay ERROR: " + string(_msg.msg));
             }
             else if (_t == "CHAR_PICK")

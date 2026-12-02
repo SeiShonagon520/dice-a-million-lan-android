@@ -34,8 +34,14 @@ tools/AndroidRunnerBuild/*/src/main/assets/text/
 tools/AndroidRunnerBuild/*/src/main/res/drawable*/
 tools/AndroidRunnerBuild/local.properties
 
+# Local private cloud server address (never commit!)
+cloud_server.local.txt
+
 # Logs, Python & OS caches
 relay/sessions.log
+relay/bot_config.json
+relay/bot_saves/
+relay/web_pin.txt
 relay/__pycache__/
 *.log
 *.bak

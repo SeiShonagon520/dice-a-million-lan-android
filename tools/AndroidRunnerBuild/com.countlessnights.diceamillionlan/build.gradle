@@ -20,8 +20,8 @@ android {
         applicationId "com.countlessnights.diceamillionlan"
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 1010012
-        versionName "1.1.12"
+        versionCode 1010014
+        versionName "1.1.14"
 		multiDexEnabled true
     }
 

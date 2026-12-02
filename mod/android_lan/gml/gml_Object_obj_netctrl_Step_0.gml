@@ -20,11 +20,12 @@ if (global.coop.status_toast_timer > 0)
         global.coop.status_toast = "";
 }
 
-// TCP connect timeout (8s) so a bad IP doesn't hang Android for 60s.
-if (global.coop.state == "connecting" && global.coop.connect_started_at > 0
+// TCP connect & cloud handshake timeout (8s) so a bad IP or hung relay never freezes the lobby.
+if ((global.coop.state == "connecting" || (global.coop.net_mode == "relay" && global.coop.state == "connected"))
+    && global.coop.connect_started_at > 0
     && (current_time - global.coop.connect_started_at > 8000))
 {
-    coop_log("TCP connect timeout (8s)");
+    coop_log("TCP/handshake timeout (8s) state=" + string(global.coop.state));
     if (global.coop.socket >= 0)
     {
         network_destroy(global.coop.socket);
@@ -32,11 +33,14 @@ if (global.coop.state == "connecting" && global.coop.connect_started_at > 0
     }
     global.coop.connect_started_at = 0;
     global.coop.state = "idle";
-    global.coop.last_error = "连接超时，请确认房主 IP 与同一热点";
+    global.coop.last_error = (global.coop.net_mode == "relay")
+        ? "连接云端超时，请检查网络"
+        : "连接超时，请确认房主 IP 与同一热点";
 }
 
-// Heartbeat PING/PONG & silent-drop detection (12s timeout) during paired or in_run.
-if ((global.coop.state == "paired" || global.coop.state == "in_run")
+// Heartbeat PING/PONG & silent-drop detection (12s timeout) during paired, in_run, or cloud waiting.
+if ((global.coop.state == "paired" || global.coop.state == "in_run"
+     || (global.coop.net_mode == "relay" && (global.coop.state == "paired_wait" || global.coop.state == "browsing")))
     && global.coop.socket >= 0
     && !global.coop.peer_disconnected)
 {

@@ -7,9 +7,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using UndertaleModLib;
 using UndertaleModLib.Compiler;
 using UndertaleModLib.Models;
+using UndertaleModLib.Util;
 
 EnsureDataLoaded();
 
@@ -45,12 +47,21 @@ Data.Extensions.Clear();
 // wait — first replace calls in code, then clean unreferenced extension functions!
 
 Console.WriteLine("[android_lan] Importing GML files from " + scriptDir);
+string repoRoot = Directory.GetParent(Directory.GetParent(Directory.GetParent(scriptDir).FullName).FullName).FullName;
+string localCloudFile = Path.Combine(repoRoot, "cloud_server.local.txt");
+string localCloudAddr = File.Exists(localCloudFile) ? File.ReadAllText(localCloudFile).Trim() : "";
 string[] files = Directory.GetFiles(scriptDir, "*.gml");
 var group = new CodeImportGroup(Data) { AutoCreateAssets = true };
 foreach (string file in files)
 {
     string code = File.ReadAllText(file);
     string name = Path.GetFileNameWithoutExtension(file);
+    if (name == "gml_GlobalScript_scr_coop_net" && !string.IsNullOrEmpty(localCloudAddr))
+    {
+        code = code.Replace("function coop_cloud_default_host() { return \"127.0.0.1:7777\"; }",
+                            $"function coop_cloud_default_host() {{ return \"{localCloudAddr}\"; }}");
+        Console.WriteLine("[android_lan] Applied local cloud server override from cloud_server.local.txt (gitignored).");
+    }
     group.QueueReplace(name, code);
     Console.WriteLine($"[android_lan] queue {name}");
 }
@@ -361,10 +372,59 @@ for (int i = Data.Functions.Count - 1; i >= 0; i--)
 }
 Console.WriteLine($"[android_lan] Removed {removedFuncs} Steamworks extension function entries.");
 
-// Step 4: Verify every CJK character used in mod\android_lan\gml\ exists in fnt_cjk.
+// Step 4: Inject extra CJK glyphs (e.g. 诺姐网服召唤址联陪刻络) into fnt_cjk's empty bottom atlas band (Y=900),
+// then verify every CJK character used in mod\android_lan\gml\ exists in fnt_cjk.
 var cjkFont = Data.Fonts.ByName("fnt_cjk");
 if (cjkFont != null)
 {
+    string modDir = Directory.GetParent(scriptDir).FullName;
+    string extraPng = Path.Combine(modDir, "extra_glyphs.png");
+    string extraJson = Path.Combine(modDir, "extra_glyphs.json");
+    if (!File.Exists(extraPng) || !File.Exists(extraJson))
+        throw new Exception($"[android_lan] Missing extra glyph resources: {extraPng} / {extraJson}");
+    {
+        var existingSet = new HashSet<ushort>(cjkFont.Glyphs.Select(g => g.Character));
+        var texItem = cjkFont.Texture;
+        var texData = texItem.TexturePage.TextureData;
+        using var baseMagick = texData.Image.GetMagickImage();
+        using var stripMagick = GMImage.FromPng(File.ReadAllBytes(extraPng)).GetMagickImage();
+        int dstOriginX = texItem.SourceX + 4;
+        int dstOriginY = texItem.SourceY + 900;
+        baseMagick.Composite(stripMagick, dstOriginX, dstOriginY, ImageMagick.CompositeOperator.Over);
+        texData.Image = GMImage.FromMagickImage(baseMagick).ConvertToPng();
+
+        using var doc = JsonDocument.Parse(File.ReadAllText(extraJson));
+        int added = 0;
+        foreach (var el in doc.RootElement.EnumerateArray())
+        {
+            ushort code = (ushort)el.GetProperty("code").GetInt32();
+            if (existingSet.Contains(code)) continue;
+            int gx = 4 + el.GetProperty("x").GetInt32();
+            int gy = 900 + el.GetProperty("y").GetInt32();
+            ushort gw = (ushort)el.GetProperty("w").GetInt32();
+            ushort gh = (ushort)el.GetProperty("h").GetInt32();
+            short gshift = (short)el.GetProperty("shift").GetInt32();
+            short goff = (short)el.GetProperty("offset").GetInt32();
+            cjkFont.Glyphs.Add(new UndertaleFont.Glyph
+            {
+                Character = code,
+                SourceX = (ushort)gx,
+                SourceY = (ushort)gy,
+                SourceWidth = gw,
+                SourceHeight = gh,
+                Shift = gshift,
+                Offset = goff
+            });
+            existingSet.Add(code);
+            added++;
+        }
+        // Keep Glyphs sorted by Character ascending (GameMaker binary-searches glyphs).
+        var sorted = cjkFont.Glyphs.OrderBy(g => g.Character).ToList();
+        cjkFont.Glyphs.Clear();
+        foreach (var g in sorted) cjkFont.Glyphs.Add(g);
+        Console.WriteLine($"[android_lan] Injected {added} extra CJK glyphs into fnt_cjk (total={cjkFont.Glyphs.Count}).");
+    }
+
     var glyphSet = new HashSet<ushort>();
     foreach (var g in cjkFont.Glyphs) glyphSet.Add(g.Character);
     var missing = new HashSet<char>();
@@ -381,8 +441,11 @@ if (cjkFont != null)
         }
     }
     if (missing.Count > 0)
-        Console.WriteLine($"[android_lan] WARN: fnt_cjk missing {missing.Count} glyphs: {new string(missing.ToArray())}");
-    else
-        Console.WriteLine("[android_lan] fnt_cjk glyph coverage: 100% OK!");
+        throw new Exception($"[android_lan] fnt_cjk missing {missing.Count} glyphs: {new string(missing.ToArray())}");
+    Console.WriteLine("[android_lan] fnt_cjk glyph coverage: 100% OK!");
+}
+else
+{
+    throw new Exception("[android_lan] fnt_cjk font not found in game.droid!");
 }
 Console.WriteLine("[android_lan] Patch complete!");

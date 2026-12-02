@@ -22,6 +22,7 @@ global.coop = {
     code: "",                   // room code
     role: "",                   // host | guest (set after relay replies)
     peer_present: false,
+    peer_is_bot: false,
     last_error: "",
     // v0.27: list of open lobby codes shown in "browse" mode.
     lobby_list: [],

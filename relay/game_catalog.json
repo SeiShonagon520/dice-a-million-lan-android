@@ -1,0 +1,4355 @@
+{
+  "version": "1.1.0.8",
+  "chars": [
+    {
+      "ide": "white",
+      "rolls": 5,
+      "handsize": 5,
+      "diceperturn": 8,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "d3",
+          "q": 8
+        },
+        {
+          "ide": "d4",
+          "q": 5
+        }
+      ]
+    },
+    {
+      "ide": "red",
+      "rolls": 5,
+      "handsize": 5,
+      "diceperturn": 8,
+      "charm": 1.25,
+      "kit_dice": [
+        {
+          "ide": "bottlecap",
+          "q": 8
+        }
+      ]
+    },
+    {
+      "ide": "green",
+      "rolls": 4,
+      "handsize": 7,
+      "diceperturn": 10,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "d6",
+          "q": 30
+        }
+      ]
+    },
+    {
+      "ide": "purple",
+      "rolls": 6,
+      "handsize": 3,
+      "diceperturn": 8,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "d6",
+          "q": 1
+        },
+        {
+          "ide": "d20",
+          "q": 1
+        },
+        {
+          "ide": "d3",
+          "q": 10
+        }
+      ]
+    },
+    {
+      "ide": "binary",
+      "rolls": 5,
+      "handsize": 6,
+      "diceperturn": 6,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "odd",
+          "q": 8
+        },
+        {
+          "ide": "even",
+          "q": 8
+        }
+      ]
+    },
+    {
+      "ide": "blue",
+      "rolls": 5,
+      "handsize": 4,
+      "diceperturn": 7,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "d3",
+          "q": 10
+        },
+        {
+          "ide": "d6",
+          "q": 1
+        },
+        {
+          "ide": "d10",
+          "q": 1
+        }
+      ]
+    },
+    {
+      "ide": "static",
+      "rolls": 5,
+      "handsize": 5,
+      "diceperturn": 8,
+      "charm": 0.5,
+      "kit_dice": [
+        {
+          "ide": "hidden",
+          "q": 15
+        }
+      ]
+    },
+    {
+      "ide": "yellow",
+      "rolls": 1,
+      "handsize": 5,
+      "diceperturn": 10,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "d4",
+          "q": 17
+        },
+        {
+          "ide": "d7",
+          "q": 3
+        }
+      ]
+    },
+    {
+      "ide": "hollow",
+      "rolls": 5,
+      "handsize": 5,
+      "diceperturn": 8,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "d3",
+          "q": 17
+        },
+        {
+          "ide": "glass",
+          "q": 3
+        },
+        {
+          "ide": "hollow",
+          "q": 5
+        }
+      ]
+    },
+    {
+      "ide": "pink",
+      "rolls": 5,
+      "handsize": 5,
+      "diceperturn": 8,
+      "charm": 2.0,
+      "kit_dice": [
+        {
+          "ide": "ivory",
+          "q": 1
+        },
+        {
+          "ide": "d4",
+          "q": 4
+        },
+        {
+          "ide": "d3",
+          "q": 10
+        }
+      ]
+    },
+    {
+      "ide": "black",
+      "rolls": 6,
+      "handsize": 4,
+      "diceperturn": 8,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "d6",
+          "q": 10
+        },
+        {
+          "ide": "hidden",
+          "q": 5
+        }
+      ]
+    },
+    {
+      "ide": "cyan",
+      "rolls": 8,
+      "handsize": 1,
+      "diceperturn": 12,
+      "charm": 1.0,
+      "kit_dice": [
+        {
+          "ide": "bottlecap",
+          "q": 1
+        },
+        {
+          "ide": "d3",
+          "q": 5
+        },
+        {
+          "ide": "d4",
+          "q": 5
+        },
+        {
+          "ide": "d6",
+          "q": 1
+        }
+      ]
+    }
+  ],
+  "dice": [
+    {
+      "ide": "bottlecap",
+      "number_ide": 0,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1/2",
+      "faces": [
+        1,
+        2
+      ],
+      "face_count": 2,
+      "avg_face": 1.5,
+      "max_face": 2.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "d3",
+      "number_ide": 1,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "d4",
+      "number_ide": 2,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "d6",
+      "number_ide": 3,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "d20",
+      "number_ide": 4,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-20",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "face_count": 20,
+      "avg_face": 10.5,
+      "max_face": 20.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "odd",
+      "number_ide": 5,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1/3/5/7/9/11",
+      "faces": [
+        1,
+        3,
+        5,
+        7,
+        9,
+        11
+      ],
+      "face_count": 6,
+      "avg_face": 6.0,
+      "max_face": 11.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd"
+      ],
+      "kw": [
+        "parity"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "even",
+      "number_ide": 6,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "2/4/6/8/10/12",
+      "faces": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12
+      ],
+      "face_count": 6,
+      "avg_face": 7.0,
+      "max_face": 12.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even"
+      ],
+      "kw": [
+        "parity"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "iron",
+      "number_ide": 7,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "gold",
+      "number_ide": 8,
+      "rarity": 2,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": true
+    },
+    {
+      "ide": "coin",
+      "number_ide": 9,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1/2",
+      "faces": [
+        1,
+        2
+      ],
+      "face_count": 2,
+      "avg_face": 1.5,
+      "max_face": 2.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "parity",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "mimic",
+      "number_ide": 10,
+      "rarity": 1,
+      "prio": 13,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "oneface"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "glass",
+      "number_ide": 11,
+      "rarity": 1,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "destroy"
+      ],
+      "is_mult": true
+    },
+    {
+      "ide": "joined",
+      "number_ide": 12,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1/3/12/13/23/31",
+      "faces": [
+        12,
+        3,
+        31,
+        13,
+        1,
+        23
+      ],
+      "face_count": 6,
+      "avg_face": 13.833,
+      "max_face": 31.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "isaac",
+      "number_ide": 13,
+      "rarity": 2,
+      "prio": -12,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "d4translucid",
+      "number_ide": 14,
+      "rarity": 2,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": true
+    },
+    {
+      "ide": "decimal",
+      "number_ide": 15,
+      "rarity": 3,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "10/20/30/40/50/60",
+      "faces": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        60
+      ],
+      "face_count": 6,
+      "avg_face": 35.0,
+      "max_face": 60.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even"
+      ],
+      "kw": [
+        "parity"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "d8",
+      "number_ide": 16,
+      "rarity": 0,
+      "prio": 8,
+      "func": "mid",
+      "faces_desc": "1-8",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "face_count": 8,
+      "avg_face": 4.5,
+      "max_face": 8.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "ev",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "bottle",
+      "number_ide": 17,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "1-15",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "face_count": 15,
+      "avg_face": 8.0,
+      "max_face": 15.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "bottlecap",
+        "face",
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "d100",
+      "number_ide": 18,
+      "rarity": 2,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-100",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 50.5,
+      "max_face": 100.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "large"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "bomb",
+      "number_ide": 19,
+      "rarity": 1,
+      "prio": -14,
+      "func": "mid",
+      "faces_desc": "50",
+      "faces": [
+        50,
+        50
+      ],
+      "face_count": 2,
+      "avg_face": 50.0,
+      "max_face": 50.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even",
+        "oneface",
+        "area",
+        "explosive"
+      ],
+      "kw": [
+        "face",
+        "discard"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "vampire",
+      "number_ide": 20,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "area"
+      ],
+      "kw": [
+        "discard",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "unbalanced",
+      "number_ide": 21,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1/1/1/1/1/51",
+      "faces": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        51
+      ],
+      "face_count": 6,
+      "avg_face": 9.333,
+      "max_face": 51.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "multidiv",
+      "number_ide": 22,
+      "rarity": 1,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "0/1/2/3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 4,
+      "avg_face": 1.5,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "oddinverse",
+      "number_ide": 23,
+      "rarity": 1,
+      "prio": -1,
+      "func": "mid",
+      "faces_desc": "31",
+      "faces": [
+        31
+      ],
+      "face_count": 1,
+      "avg_face": 31.0,
+      "max_face": 31.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd"
+      ],
+      "kw": [
+        "face",
+        "parity",
+        "discard"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "eveninverse",
+      "number_ide": 24,
+      "rarity": 1,
+      "prio": -1,
+      "func": "mid",
+      "faces_desc": "40",
+      "faces": [
+        40
+      ],
+      "face_count": 1,
+      "avg_face": 40.0,
+      "max_face": 40.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even"
+      ],
+      "kw": [
+        "face",
+        "parity",
+        "discard"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "random",
+      "number_ide": 25,
+      "rarity": 2,
+      "prio": 3,
+      "func": "none",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 4,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "forceanimation",
+        "oneface",
+        "uncopiable"
+      ],
+      "kw": [
+        "randomize"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "magnetic",
+      "number_ide": 26,
+      "rarity": 0,
+      "prio": -10,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "charge"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "ascendant",
+      "number_ide": 27,
+      "rarity": 2,
+      "prio": 10,
+      "func": "none",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "nut",
+      "number_ide": 28,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1",
+      "faces": [
+        1
+      ],
+      "face_count": 1,
+      "avg_face": 1.0,
+      "max_face": 1.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "d666",
+      "number_ide": 29,
+      "rarity": 3,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-666",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 333.5,
+      "max_face": 666.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "large"
+      ],
+      "kw": [
+        "destroy",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "clone",
+      "number_ide": 30,
+      "rarity": 3,
+      "prio": -9,
+      "func": "mid",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "area"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "cards",
+      "number_ide": 31,
+      "rarity": 0,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "rubik",
+      "number_ide": 32,
+      "rarity": 2,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "1",
+      "faces": [
+        1,
+        1,
+        1
+      ],
+      "face_count": 3,
+      "avg_face": 1.0,
+      "max_face": 1.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "oneface"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "d7",
+      "number_ide": 33,
+      "rarity": 0,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-7",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "face_count": 7,
+      "avg_face": 4.0,
+      "max_face": 7.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [
+        "face",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "dumbbell",
+      "number_ide": 34,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "5",
+      "faces": [
+        5
+      ],
+      "face_count": 1,
+      "avg_face": 5.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "angel",
+      "number_ide": 35,
+      "rarity": 3,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "luckyblock",
+      "number_ide": 36,
+      "rarity": 1,
+      "prio": -4,
+      "func": "none",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "oneface"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "sudoku",
+      "number_ide": 37,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-9",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "face_count": 9,
+      "avg_face": 5.0,
+      "max_face": 9.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "pinata",
+      "number_ide": 38,
+      "rarity": 1,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "100-200",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 150.0,
+      "max_face": 200.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "large"
+      ],
+      "kw": [
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "amethyst",
+      "number_ide": 39,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "nodemo",
+        "gem"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "fossil",
+      "number_ide": 40,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "charged"
+      ],
+      "kw": [
+        "charge",
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "diamond",
+      "number_ide": 41,
+      "rarity": 3,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "destroy",
+        "face"
+      ],
+      "is_mult": true
+    },
+    {
+      "ide": "fortune",
+      "number_ide": 42,
+      "rarity": 0,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "ghost"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "d10",
+      "number_ide": 43,
+      "rarity": 0,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-10",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "face_count": 10,
+      "avg_face": 5.5,
+      "max_face": 10.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "incubus",
+      "number_ide": 44,
+      "rarity": 2,
+      "prio": 10,
+      "func": "mid",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_special",
+        "area",
+        "variableface"
+      ],
+      "kw": [
+        "destroy",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "dieofdice",
+      "number_ide": 45,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "D2/D3/D4/D6/D20/D100",
+      "faces": [],
+      "face_count": 6,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "customfacedesc"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "corruptcoin",
+      "number_ide": 46,
+      "rarity": 2,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "0/9",
+      "faces": [
+        9
+      ],
+      "face_count": 2,
+      "avg_face": 4.5,
+      "max_face": 9.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "nodemo",
+        "faces_odd"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "cosmos",
+      "number_ide": 47,
+      "rarity": 3,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-50",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "face_count": 50,
+      "avg_face": 25.5,
+      "max_face": 50.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "spintop",
+      "number_ide": 48,
+      "rarity": 2,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-5",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "face_count": 5,
+      "avg_face": 3.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "qi",
+      "number_ide": 49,
+      "rarity": 2,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_special",
+        "nodemo",
+        "variableface"
+      ],
+      "kw": [
+        "ev",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "sapphire",
+      "number_ide": 50,
+      "rarity": 2,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "25",
+      "faces": [
+        25
+      ],
+      "face_count": 1,
+      "avg_face": 25.0,
+      "max_face": 25.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "nodemo",
+        "gem"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "psycho",
+      "number_ide": 51,
+      "rarity": 1,
+      "prio": 12,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "oneface",
+        "area",
+        "forceanimation"
+      ],
+      "kw": [
+        "face",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "pyramid",
+      "number_ide": 52,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "mono",
+      "number_ide": 53,
+      "rarity": 3,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_special",
+        "nodemo",
+        "variableface"
+      ],
+      "kw": [
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "delayed",
+      "number_ide": 54,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "fire",
+      "number_ide": 55,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "30-35",
+      "faces": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "face_count": 6,
+      "avg_face": 32.5,
+      "max_face": 35.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area",
+        "cantstay"
+      ],
+      "kw": [
+        "fire"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "ice",
+      "number_ide": 56,
+      "rarity": 1,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "0-5",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "face_count": 6,
+      "avg_face": 2.5,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "pencil",
+      "number_ide": 57,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "3",
+      "faces": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "face_count": 8,
+      "avg_face": 3.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "oneface"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "shy",
+      "number_ide": 58,
+      "rarity": 1,
+      "prio": 10,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "mega",
+      "number_ide": 59,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "hollow",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "scroll",
+      "number_ide": 60,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 4,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "oneface",
+        "nodemo",
+        "area"
+      ],
+      "kw": [
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "button",
+      "number_ide": 61,
+      "rarity": 3,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "4",
+      "faces": [
+        4
+      ],
+      "face_count": 1,
+      "avg_face": 4.0,
+      "max_face": 4.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_zero",
+        "oneface",
+        "nodemo",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "emerald",
+      "number_ide": 62,
+      "rarity": 2,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "nodemo",
+        "gem"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "ruby",
+      "number_ide": 63,
+      "rarity": 3,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "nodemo",
+        "gem"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "jet",
+      "number_ide": 64,
+      "rarity": 3,
+      "prio": 99,
+      "func": "mid",
+      "faces_desc": "9",
+      "faces": [
+        9
+      ],
+      "face_count": 1,
+      "avg_face": 9.0,
+      "max_face": 9.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "nodemo",
+        "gem",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "d6translucid",
+      "number_ide": 65,
+      "rarity": 2,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "exo",
+      "number_ide": 66,
+      "rarity": 2,
+      "prio": 13,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "oneface",
+        "nodemo",
+        "area"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "paper",
+      "number_ide": 67,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area",
+        "cantstay"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "cupid",
+      "number_ide": 68,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "matrioshka",
+      "number_ide": 69,
+      "rarity": 1,
+      "prio": 100,
+      "func": "mid",
+      "faces_desc": "2",
+      "faces": [
+        2
+      ],
+      "face_count": 1,
+      "avg_face": 2.0,
+      "max_face": 2.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "dada",
+      "number_ide": 70,
+      "rarity": 0,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "0/1/2/8/11/12",
+      "faces": [
+        1,
+        2,
+        8,
+        11,
+        12
+      ],
+      "face_count": 6,
+      "avg_face": 5.667,
+      "max_face": 12.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "lucky7",
+      "number_ide": 71,
+      "rarity": 1,
+      "prio": -11,
+      "func": "mid",
+      "faces_desc": "0/7/77",
+      "faces": [
+        7,
+        77
+      ],
+      "face_count": 3,
+      "avg_face": 28.0,
+      "max_face": 77.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd"
+      ],
+      "kw": [
+        "face",
+        "discard"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "echocube",
+      "number_ide": 72,
+      "rarity": 2,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "0/1/3",
+      "faces": [
+        1,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 1.333,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "casino",
+      "number_ide": 73,
+      "rarity": 1,
+      "prio": -13,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "electric",
+      "number_ide": 74,
+      "rarity": 3,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "diablo",
+      "number_ide": 75,
+      "rarity": 2,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "wood",
+      "number_ide": 76,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "crypto",
+      "number_ide": 77,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_special",
+        "nodemo"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "copper",
+      "number_ide": 78,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "charged"
+      ],
+      "kw": [
+        "charge"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "anchor",
+      "number_ide": 79,
+      "rarity": 2,
+      "prio": 4,
+      "func": "inhand",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero"
+      ],
+      "kw": [
+        "hollow"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "aquarium",
+      "number_ide": 80,
+      "rarity": 2,
+      "prio": 0,
+      "func": "inhandmid",
+      "faces_desc": "5",
+      "faces": [
+        5,
+        5
+      ],
+      "face_count": 2,
+      "avg_face": 5.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "nodemo",
+        "oneface",
+        "forceanimation",
+        "autoselignore"
+      ],
+      "kw": [
+        "fish"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "cthu",
+      "number_ide": 81,
+      "rarity": 2,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-10",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "face_count": 10,
+      "avg_face": 5.5,
+      "max_face": 10.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "area",
+        "cantstay"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "pandora",
+      "number_ide": 82,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "charged"
+      ],
+      "kw": [
+        "charge"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "spindown",
+      "number_ide": 83,
+      "rarity": 1,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-20",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "face_count": 20,
+      "avg_face": 10.5,
+      "max_face": 20.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "sponge",
+      "number_ide": 84,
+      "rarity": 2,
+      "prio": 10,
+      "func": "mid",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_special",
+        "nodemo",
+        "area",
+        "variableface"
+      ],
+      "kw": [
+        "face",
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "prime",
+      "number_ide": 85,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "2/3/5/7/11/13",
+      "faces": [
+        2,
+        3,
+        5,
+        7,
+        11,
+        13
+      ],
+      "face_count": 6,
+      "avg_face": 6.833,
+      "max_face": 13.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo"
+      ],
+      "kw": [
+        "prime"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "glitch",
+      "number_ide": 86,
+      "rarity": 2,
+      "prio": -4,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 4,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "nodemo",
+        "oneface",
+        "forceanimation",
+        "area"
+      ],
+      "kw": [
+        "randomize"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "sch",
+      "number_ide": 87,
+      "rarity": 0,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "0/10",
+      "faces": [
+        10
+      ],
+      "face_count": 2,
+      "avg_face": 5.0,
+      "max_face": 10.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even",
+        "nodemo"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "alien",
+      "number_ide": 88,
+      "rarity": 2,
+      "prio": -5,
+      "func": "mid",
+      "faces_desc": "3",
+      "faces": [
+        3
+      ],
+      "face_count": 1,
+      "avg_face": 3.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "nodemo",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "ivory",
+      "number_ide": 89,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "stampmult",
+        "exhaust"
+      ],
+      "is_mult": true
+    },
+    {
+      "ide": "granite",
+      "number_ide": 90,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "oneface"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "jacks",
+      "number_ide": 91,
+      "rarity": 1,
+      "prio": 2,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "porcelain",
+      "number_ide": 92,
+      "rarity": 0,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "area"
+      ],
+      "kw": [
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "poker",
+      "number_ide": 93,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "[spr_icon_suits, 0]/[spr_icon_suits, 1]/[spr_icon_suits, 2]/[spr_icon_suits, 3]",
+      "faces": [],
+      "face_count": 4,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "nodemo",
+        "facesdescspr",
+        "customfacedesc"
+      ],
+      "kw": [
+        "face",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "moonmarble",
+      "number_ide": 94,
+      "rarity": 3,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "2",
+      "faces": [
+        2,
+        2
+      ],
+      "face_count": 2,
+      "avg_face": 2.0,
+      "max_face": 2.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even",
+        "nodemo",
+        "oneface"
+      ],
+      "kw": [
+        "face",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "lament",
+      "number_ide": 95,
+      "rarity": 2,
+      "prio": 13,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo"
+      ],
+      "kw": [
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "gift",
+      "number_ide": 96,
+      "rarity": 1,
+      "prio": 13,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "nodemo",
+        "oneface"
+      ],
+      "kw": [
+        "ghost",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "bone",
+      "number_ide": 97,
+      "rarity": 1,
+      "prio": 13,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo"
+      ],
+      "kw": [
+        "face",
+        "chooseface",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "pig",
+      "number_ide": 98,
+      "rarity": 1,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "charged"
+      ],
+      "kw": [
+        "charge"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "mirror",
+      "number_ide": 99,
+      "rarity": 2,
+      "prio": -7,
+      "func": "mid",
+      "faces_desc": "3",
+      "faces": [
+        3
+      ],
+      "face_count": 1,
+      "avg_face": 3.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "charged"
+      ],
+      "kw": [
+        "charge"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "prism",
+      "number_ide": 100,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "faces_odd",
+        "charged"
+      ],
+      "kw": [
+        "charge",
+        "stampmult"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "amber",
+      "number_ide": 101,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1",
+      "faces": [
+        1
+      ],
+      "face_count": 1,
+      "avg_face": 1.0,
+      "max_face": 1.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "nodemo",
+        "gem"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "fibonacci",
+      "number_ide": 102,
+      "rarity": 2,
+      "prio": 100,
+      "func": "mid",
+      "faces_desc": "0/1/1/2/3/5",
+      "faces": [
+        1,
+        1,
+        2,
+        3,
+        5,
+        8,
+        13,
+        21,
+        34,
+        55,
+        89,
+        144,
+        233,
+        377,
+        610,
+        987,
+        1597
+      ],
+      "face_count": 18,
+      "avg_face": 232.222,
+      "max_face": 1597.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "fibonacci"
+      ],
+      "kw": [
+        "face",
+        "fibonacci"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "thepact",
+      "number_ide": 103,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "negative"
+      ],
+      "kw": [
+        "negative",
+        "stampmult",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "darkmatter",
+      "number_ide": 104,
+      "rarity": 2,
+      "prio": 14,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "marble",
+      "number_ide": 105,
+      "rarity": 1,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 4,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "nodemo",
+        "oneface",
+        "variableface"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "atom",
+      "number_ide": 106,
+      "rarity": 1,
+      "prio": -8,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 4,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "nodemo",
+        "area",
+        "oneface"
+      ],
+      "kw": [
+        "charge",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "cherub",
+      "number_ide": 107,
+      "rarity": 2,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "3",
+      "faces": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "face_count": 4,
+      "avg_face": 3.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_odd",
+        "nodemo",
+        "area",
+        "forceanimation",
+        "oneface"
+      ],
+      "kw": [
+        "ev",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "d20translucid",
+      "number_ide": 108,
+      "rarity": 3,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "1-20",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "face_count": 20,
+      "avg_face": 10.5,
+      "max_face": 20.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [
+        "exhaust"
+      ],
+      "is_mult": true
+    },
+    {
+      "ide": "windup",
+      "number_ide": 109,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "charged",
+        "oneface"
+      ],
+      "kw": [
+        "charge"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "oxidie",
+      "number_ide": 110,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "hourglass",
+      "number_ide": 111,
+      "rarity": 2,
+      "prio": 5,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 4,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "oneface"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "tv",
+      "number_ide": 112,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "oneface",
+        "forceanimation"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "5volt",
+      "number_ide": 113,
+      "rarity": 2,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-5",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "face_count": 5,
+      "avg_face": 3.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "charged"
+      ],
+      "kw": [
+        "charge",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "alphabet",
+      "number_ide": 114,
+      "rarity": 2,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "A/B/C",
+      "faces": [],
+      "face_count": 3,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area",
+        "uncopiable"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "magic8",
+      "number_ide": 115,
+      "rarity": 2,
+      "prio": 2,
+      "func": "mid",
+      "faces_desc": "8",
+      "faces": [
+        8
+      ],
+      "face_count": 1,
+      "avg_face": 8.0,
+      "max_face": 8.0,
+      "has_odd": false,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": true,
+      "tags": [
+        "faces_even"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "redgiant",
+      "number_ide": 116,
+      "rarity": 2,
+      "prio": -4,
+      "func": "none",
+      "faces_desc": "?",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_special",
+        "nodemo",
+        "variableface"
+      ],
+      "kw": [
+        "face",
+        "fire"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "firstdime",
+      "number_ide": 117,
+      "rarity": 1,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1/2",
+      "faces": [
+        1,
+        2
+      ],
+      "face_count": 2,
+      "avg_face": 1.5,
+      "max_face": 2.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "d12",
+      "number_ide": 118,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-12",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "face_count": 12,
+      "avg_face": 6.5,
+      "max_face": 12.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "double",
+      "number_ide": 119,
+      "rarity": 1,
+      "prio": 4,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        4,
+        2,
+        5,
+        3,
+        6,
+        4,
+        1,
+        5,
+        2,
+        6,
+        3
+      ],
+      "face_count": 12,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_even",
+        "faces_odd"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "mini",
+      "number_ide": 120,
+      "rarity": 2,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "evileye",
+      "number_ide": 121,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero"
+      ],
+      "kw": [
+        "destroy",
+        "discard"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "ourodie",
+      "number_ide": 122,
+      "rarity": 2,
+      "prio": 0,
+      "func": "none",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "pearl",
+      "number_ide": 123,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "ink",
+      "number_ide": 124,
+      "rarity": 2,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "charged"
+      ],
+      "kw": [
+        "charge",
+        "stampmult"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "foam",
+      "number_ide": 125,
+      "rarity": 1,
+      "prio": 0,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area"
+      ],
+      "kw": [
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "haunted",
+      "number_ide": 126,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "author",
+      "number_ide": 127,
+      "rarity": 2,
+      "prio": -10,
+      "func": "mid",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "bamboo",
+      "number_ide": 128,
+      "rarity": 1,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "coral",
+      "number_ide": 129,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face",
+        "ev",
+        "exhaust"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "jade",
+      "number_ide": 130,
+      "rarity": 3,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "ev",
+        "destroy"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "disc",
+      "number_ide": 131,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "0/1",
+      "faces": [
+        1
+      ],
+      "face_count": 2,
+      "avg_face": 0.5,
+      "max_face": 1.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "can",
+      "number_ide": 132,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": "1-5",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "face_count": 5,
+      "avg_face": 3.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "bullet",
+      "number_ide": 133,
+      "rarity": 1,
+      "prio": -13,
+      "func": "mid",
+      "faces_desc": "0/5/20/30/50",
+      "faces": [
+        5,
+        20,
+        30,
+        50
+      ],
+      "face_count": 5,
+      "avg_face": 21.0,
+      "max_face": 50.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "explosive"
+      ],
+      "kw": [
+        "face",
+        "discard"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "spottedd5",
+      "number_ide": 134,
+      "rarity": 1,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-5",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "face_count": 5,
+      "avg_face": 3.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "virald5",
+      "number_ide": 135,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-5",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "face_count": 5,
+      "avg_face": 3.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "marshmallow",
+      "number_ide": 136,
+      "rarity": 3,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-5",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "face_count": 5,
+      "avg_face": 3.0,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "pokerchip",
+      "number_ide": 137,
+      "rarity": 1,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1/2",
+      "faces": [
+        1,
+        2
+      ],
+      "face_count": 2,
+      "avg_face": 1.5,
+      "max_face": 2.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "cookie",
+      "number_ide": 138,
+      "rarity": 1,
+      "prio": 1,
+      "func": "mid",
+      "faces_desc": ":D/:(",
+      "faces": [],
+      "face_count": 2,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_zero",
+        "area",
+        "customfacedesc"
+      ],
+      "kw": [
+        "face",
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "floral",
+      "number_ide": 139,
+      "rarity": 2,
+      "prio": 1,
+      "func": "none",
+      "faces_desc": "1-6",
+      "faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "face_count": 6,
+      "avg_face": 3.5,
+      "max_face": 6.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed",
+        "area",
+        "cantstay"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "puzzle",
+      "number_ide": 140,
+      "rarity": 1,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "2/5",
+      "faces": [
+        2,
+        5
+      ],
+      "face_count": 2,
+      "avg_face": 3.5,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "faces_mixed"
+      ],
+      "kw": [
+        "ev"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "music",
+      "number_ide": 141,
+      "rarity": 1,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "0",
+      "faces": [],
+      "face_count": 1,
+      "avg_face": 0.0,
+      "max_face": 0.0,
+      "has_odd": false,
+      "has_even": false,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [
+        "area"
+      ],
+      "kw": [],
+      "is_mult": false
+    },
+    {
+      "ide": "swift",
+      "number_ide": 142,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-3",
+      "faces": [
+        1,
+        2,
+        3
+      ],
+      "face_count": 3,
+      "avg_face": 2.0,
+      "max_face": 3.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [],
+      "kw": [
+        "quick",
+        "ghost",
+        "face"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "mountain",
+      "number_ide": 143,
+      "rarity": 1,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "1-4",
+      "faces": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "face_count": 4,
+      "avg_face": 2.5,
+      "max_face": 4.0,
+      "has_odd": true,
+      "has_even": true,
+      "all_odd": false,
+      "all_even": false,
+      "tags": [],
+      "kw": [
+        "face",
+        "quick",
+        "ghost"
+      ],
+      "is_mult": false
+    },
+    {
+      "ide": "silvercoin",
+      "number_ide": 144,
+      "rarity": 2,
+      "prio": 3,
+      "func": "mid",
+      "faces_desc": "0/5",
+      "faces": [
+        5
+      ],
+      "face_count": 2,
+      "avg_face": 2.5,
+      "max_face": 5.0,
+      "has_odd": true,
+      "has_even": false,
+      "all_odd": true,
+      "all_even": false,
+      "tags": [],
+      "kw": [
+        "face",
+        "quick",
+        "ghost",
+        "hollow"
+      ],
+      "is_mult": false
+    }
+  ],
+  "enchants": [
+    {
+      "ide": "none",
+      "type": "none",
+      "number_ide": 0
+    },
+    {
+      "ide": "loyalty",
+      "type": "enchant",
+      "number_ide": 1
+    },
+    {
+      "ide": "eternal",
+      "type": "enchant",
+      "number_ide": 2
+    },
+    {
+      "ide": "wealth",
+      "type": "enchant",
+      "number_ide": 3
+    },
+    {
+      "ide": "laconism",
+      "type": "enchant",
+      "number_ide": 4
+    },
+    {
+      "ide": "echo",
+      "type": "enchant",
+      "number_ide": 5
+    },
+    {
+      "ide": "perennial",
+      "type": "enchant",
+      "number_ide": 6
+    }
+  ]
+}

@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>一掷百万 · 云端机器人战术台</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c25;
+    --surface-2: #202634;
+    --border: rgba(255,255,255,0.08);
+    --text: #eef1f7;
+    --muted: #939db4;
+    --accent: #7c6cff;
+    --accent-soft: rgba(124,108,255,0.16);
+    --green: #38d39f;
+    --green-soft: rgba(56,211,159,0.14);
+    --amber: #f5b942;
+    --amber-soft: rgba(245,185,66,0.15);
+    --red: #f25f6d;
+    --red-soft: rgba(242,95,109,0.15);
+    --r0: #9aa3b5;
+    --r1: #4da3ff;
+    --r2: #c07bff;
+    --r3: #f5b942;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 56px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px; }
+
+  /* Header */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+  .brand .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.live { border-color: rgba(56,211,159,0.35); background: var(--green-soft); color: var(--green); }
+  .pill.live .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .pill.lobby { border-color: rgba(245,185,66,0.35); background: var(--amber-soft); color: var(--amber); }
+  .pill.lobby .dot { background: var(--amber); }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+  }
+  .card-hd {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 700; flex-shrink: 0; }
+  .card-hint { font-size: 12px; color: var(--muted); }
+  .hidden { display: none !important; }
+
+  /* Auth card */
+  .auth-row { display: flex; gap: 8px; margin-top: 10px; }
+  .auth-input {
+    flex: 1; min-width: 0; background: var(--surface-2); color: var(--text);
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-size: 15px; font-family: ui-monospace, Consolas, monospace; outline: none;
+  }
+  .auth-input:focus { border-color: var(--accent); }
+  .btn-primary {
+    cursor: pointer; border: none; background: var(--accent); color: #fff;
+    border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+
+  /* Room switcher (only shown when >1 bot rooms active) */
+  .room-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .room-tab {
+    cursor: pointer; background: var(--surface-2); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px;
+    font-size: 12px; font-weight: 600;
+  }
+  .room-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+  /* Live summary strip */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  }
+  .stats-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 520px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat {
+    background: var(--surface-2); border-radius: 10px; padding: 10px 12px; min-width: 0; overflow: hidden;
+  }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  .stat .v {
+    font-size: 17px; font-weight: 700; margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .stat .v.gold { color: var(--amber); }
+  .stat .v.mint { color: var(--green); }
+
+  /* Strategy buttons */
+  .seg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 520px) { .seg-grid { grid-template-columns: 1fr; } }
+  .seg-btn {
+    text-align: left; cursor: pointer;
+    background: var(--surface-2); color: var(--text);
+    border: 1.5px solid transparent; border-radius: 12px; padding: 11px 12px;
+    transition: all 0.15s ease; min-width: 0;
+  }
+  .seg-btn:hover { border-color: rgba(255,255,255,0.18); }
+  .seg-btn.active {
+    background: var(--accent-soft); border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(124,108,255,0.25) inset;
+  }
+  .seg-btn .t { font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+  .seg-btn .d { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .seg-btn.active .t::after { content: "当前"; font-size: 11px; color: var(--accent); font-weight: 600; }
+
+  /* Pause spending big toggle */
+  .pause-bar {
+    margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; cursor: pointer; transition: all 0.15s ease;
+    width: 100%; color: var(--text); text-align: left;
+  }
+  .pause-bar.on { background: var(--amber-soft); border-color: var(--amber); }
+  .pause-bar .t { font-size: 14px; font-weight: 700; }
+  .pause-bar .d { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .switch {
+    flex-shrink: 0; width: 44px; height: 24px; border-radius: 999px;
+    background: rgba(255,255,255,0.16); position: relative; transition: background 0.15s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; transition: transform 0.15s;
+  }
+  .pause-bar.on .switch { background: var(--amber); }
+  .pause-bar.on .switch::after { transform: translateX(20px); }
+
+  /* Character picker */
+  .char-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  }
+  @media (max-width: 520px) { .char-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .char-btn {
+    cursor: pointer; background: var(--surface-2); color: var(--text);
+    border: 1.5px solid transparent; border-radius: 10px; padding: 9px 10px;
+    text-align: left; transition: all 0.15s; min-width: 0; overflow: hidden;
+  }
+  .char-btn:hover { border-color: rgba(255,255,255,0.18); }
+  .char-btn.active { background: var(--accent-soft); border-color: var(--accent); }
+  .char-btn .n { font-size: 13px; font-weight: 700; }
+  .char-btn .m { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; word-break: break-word; }
+
+  /* Deck chips */
+  .deck-list { display: flex; flex-wrap: wrap; gap: 7px; }
+  .die-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .die-chip.r0 { border-left: 3px solid var(--r0); }
+  .die-chip.r1 { border-left: 3px solid var(--r1); }
+  .die-chip.r2 { border-left: 3px solid var(--r2); }
+  .die-chip.r3 { border-left: 3px solid var(--r3); background: rgba(245,185,66,0.08); }
+  .die-chip .lv { color: var(--green); font-size: 11px; }
+  .die-chip .en { color: var(--r2); font-size: 11px; }
+
+  /* Event log */
+  .log-list {
+    max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  }
+  .log-item {
+    font-size: 12.5px; padding: 7px 10px; border-radius: 8px;
+    background: var(--surface-2); display: flex; gap: 8px; align-items: baseline;
+  }
+  .log-item .ts { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .log-item.shop { border-left: 3px solid var(--amber); }
+  .log-item.roll { border-left: 3px solid var(--accent); }
+  .log-item.vote { border-left: 3px solid var(--green); }
+  .log-item.config { border-left: 3px solid #4da3ff; }
+
+  /* Address helper when idle */
+  .addr-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin-top: 8px;
+  }
+  .addr-code { font-family: ui-monospace, Consolas, monospace; font-size: 14px; color: var(--amber); font-weight: 700; user-select: all; }
+  .btn-sm {
+    cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-sm:hover { border-color: rgba(255,255,255,0.28); }
+  .btn-danger {
+    cursor: pointer; border: 1px solid rgba(242,95,109,0.35); background: transparent;
+    color: var(--red); border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+    transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-danger.armed { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* Collapsible danger/saves section */
+  details.fold {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px;
+  }
+  details.fold summary {
+    cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600;
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  details.fold summary::-webkit-details-marker { display: none; }
+  details.fold summary .fold-arrow::after { content: "展开 ▾"; }
+  details.fold[open] summary { margin-bottom: 12px; color: var(--text); }
+  details.fold[open] summary .fold-arrow::after { content: "收起 ▴"; }
+  .save-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 10px; background: var(--surface-2); border-radius: 9px; margin-bottom: 8px;
+    font-size: 12.5px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(16px);
+    background: #232a3a; color: #fff; border: 1px solid rgba(255,255,255,0.14);
+    padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 99;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4); max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <h1>云端机器人战术台</h1>
+      <div class="sub">点选即生效 · 自动同步到你的合作对局</div>
+    </div>
+    <div id="statusPill" class="pill"><span class="dot"></span><span id="statusText">正在连接...</span></div>
+  </div>
+
+  <!-- One-time access PIN card (only shown when unauthenticated) -->
+  <div id="authCard" class="card hidden">
+    <div class="card-hd">
+      <div class="card-title">输入战术台访问口令</div>
+      <div class="card-hint">只需输一次，本机自动记住</div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);">
+      为防止陌生人误改你的机器人策略或存档，请输入 6 位访问口令。
+    </div>
+    <form class="auth-row" onsubmit="submitToken(event)">
+      <input id="tokenInput" class="auth-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="请输入访问口令" />
+      <button type="submit" class="btn-primary">进入</button>
+    </form>
+  </div>
+
+  <!-- Main Console Content (hidden until authenticated) -->
+  <div id="mainApp" class="hidden">
+    <!-- Idle guide (only shown when no active bot session) -->
+    <div id="idleCard" class="card">
+      <div class="card-hd">
+        <div class="card-title">机器人待命中</div>
+        <div class="card-hint">游戏内一键召唤即可上场</div>
+      </div>
+      <div style="font-size:13px;color:var(--muted);">
+        打开手机端《一掷百万》→ 点「双人合作」→ 点「一键召唤云端机器人」，系统会自动为你建房并让机器人入座。下方可提前设好它的性格与偏好。
+      </div>
+      <div class="addr-box">
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:var(--muted);">云端服务器地址（游戏已内置，通常无需手填）</div>
+          <div id="serverAddr" class="addr-code">加载中...</div>
+        </div>
+        <button class="btn-sm" type="button" onclick="copyAddr()">复制地址</button>
+      </div>
+    </div>
+
+    <!-- Live run summary (only shown when a bot is active in lobby or in_run) -->
+    <div id="liveCard" class="card hidden">
+      <div id="roomTabs" class="room-tabs hidden"></div>
+      <div class="card-hd">
+        <div class="card-title" id="liveTitle">当前合作对局</div>
+        <div class="card-hint" id="liveSub"></div>
+      </div>
+      <div id="statsGrid" class="stats-grid">
+        <div class="stat"><div class="k">你的角色</div><div class="v" id="stHostChar">-</div></div>
+        <div class="stat"><div class="k">机器人角色</div><div class="v mint" id="stBotChar">-</div></div>
+        <div class="stat" id="statPipsBox"><div class="k">估算共享点数</div><div class="v gold" id="stPips">0</div></div>
+        <div class="stat" id="statDeckBox"><div class="k">机器人已花 / 牌库</div><div class="v" id="stSpentDeck">0 / 0颗</div></div>
+      </div>
+    </div>
+
+    <!-- Primary Control: Economy & Strategy -->
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">配合风格与花钱策略</div>
+        <div class="card-hint">随时可切，下一家商店立刻生效</div>
+      </div>
+      <div class="seg-grid" id="strategyGrid"></div>
+      <button id="pauseBtn" type="button" class="pause-bar" onclick="togglePause()">
+        <div>
+          <div class="t" id="pauseTitle">暂停商店花钱</div>
+          <div class="d" id="pauseDesc">想自己攒钱买大件时打开，机器人这几关一分钱都不花，再按立刻恢复</div>
+        </div>
+        <div class="switch"></div>
+      </button>
+    </div>
+
+    <!-- Character preference -->
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">机器人选角偏好</div>
+        <div class="card-hint" id="charHint">默认自动根据你的角色补短板</div>
+      </div>
+      <div class="char-grid" id="charGrid"></div>
+    </div>
+
+    <!-- Live Deck viewer (only shown when in_run) -->
+    <div id="deckCard" class="card hidden">
+      <div class="card-hd">
+        <div class="card-title">机器人当前牌库 <span id="deckCount" style="color:var(--muted);font-weight:500;font-size:13px;"></span></div>
+        <div class="card-hint">按单颗综合强度排序</div>
+      </div>
+      <div id="deckList" class="deck-list"></div>
+    </div>
+
+    <!-- Live Decision Log (only shown when bot has events) -->
+    <div id="logCard" class="card hidden">
+      <div class="card-hd">
+        <div class="card-title">实时决策记录</div>
+        <div class="card-hint">看清它为什么买、投了什么</div>
+      </div>
+      <div id="logList" class="log-list"></div>
+    </div>
+
+    <!-- Folded low-frequency & destructive actions -->
+    <details id="manageFold" class="fold hidden">
+      <summary><span>存档与房间管理（低频操作）</span><span class="fold-arrow"></span></summary>
+      <div id="activeRoomCtrl" class="hidden" style="margin-bottom:12px;">
+        <div class="save-row">
+          <div>
+            <strong id="roomCtrlLabel">当前房间中的机器人</strong>
+            <div style="font-size:11.5px;color:var(--muted);">请离后房间会恢复等待状态，可让真人好友凭房间码加入</div>
+          </div>
+          <button id="dismissBtn" type="button" class="btn-danger">请离机器人</button>
+        </div>
+      </div>
+      <div id="savesWrap"></div>
+    </details>
+  </div>
+
+  <div class="footer">一掷百万 · 双人合作云端版 · 作者：诺子小姐</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const TOKEN_KEY = 'dice_bot_token_v1';
+let state = null;
+let selectedRoomCode = null;
+let toastTimer = null;
+let pollSeq = 0;
+let mutating = false;
+const lastFp = { strategy: '', chars: '', deck: '', log: '', roomTabs: '' };
+const saveRowMap = new Map();
+
+// Support one-tap ?token=XXXXXX bookmark URL and strip it from address bar
+(function bootstrapTokenFromUrl() {
+  try {
+    const u = new URL(window.location.href);
+    const t = u.searchParams.get('token');
+    if (t && t.trim()) {
+      localStorage.setItem(TOKEN_KEY, t.trim());
+      u.searchParams.delete('token');
+      window.history.replaceState({}, '', u.toString());
+    }
+  } catch (e) {}
+})();
+
+function getToken() {
+  try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+}
+
+function setToken(t) {
+  try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function formatCompact(n) {
+  const num = Number(n || 0);
+  if (!Number.isFinite(num)) return String(n);
+  const abs = Math.abs(num);
+  if (abs >= 1e12) return num.toExponential(2);
+  if (abs >= 1e8) return (num / 1e8).toFixed(2).replace(/\.00$/, '') + '亿';
+  if (abs >= 1e5) return (num / 1e4).toFixed(1).replace(/\.0$/, '') + '万';
+  return num.toLocaleString();
+}
+
+function disarmBtn(btn, idleLabel) {
+  if (!btn) return;
+  clearTimeout(btn._armTimer);
+  btn.dataset.armed = '0';
+  btn.dataset.armedTarget = '';
+  btn.classList.remove('armed');
+  btn.textContent = idleLabel;
+}
+
+function armAndRun(btn, targetKey, fn, idleLabel, armedLabel) {
+  if (btn.dataset.armed === '1' && btn.dataset.armedTarget === targetKey) {
+    disarmBtn(btn, idleLabel);
+    fn(targetKey);
+    return;
+  }
+  btn.dataset.armed = '1';
+  btn.dataset.armedTarget = targetKey;
+  btn.classList.add('armed');
+  btn.textContent = armedLabel;
+  clearTimeout(btn._armTimer);
+  btn._armTimer = setTimeout(() => disarmBtn(btn, idleLabel), 3000);
+}
+
+function showAuthPrompt(msg) {
+  document.getElementById('authCard').classList.remove('hidden');
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('statusPill').className = 'pill';
+  document.getElementById('statusText').textContent = '需要验证口令';
+  if (msg) showToast(msg);
+}
+
+async function submitToken(ev) {
+  ev.preventDefault();
+  const inp = document.getElementById('tokenInput');
+  const val = inp.value.trim();
+  if (!val) { showToast('请先输入访问口令'); return; }
+  setToken(val);
+  const ok = await poll(true);
+  if (ok) {
+    inp.value = '';
+    showToast('验证通过');
+  } else {
+    showToast('口令不正确，请重试');
+  }
+}
+
+async function apiPost(path, body) {
+  mutating = true;
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Bot-Token': getToken()
+      },
+      body: JSON.stringify(body || {})
+    });
+    if (res.status === 401) {
+      showAuthPrompt('口令已失效，请重新输入');
+      return null;
+    }
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      showToast('操作未生效：' + (data.error || '请稍后重试'));
+      return null;
+    }
+    return data;
+  } catch (e) {
+    showToast('网络暂时不可达，请稍后再试');
+    return null;
+  } finally {
+    mutating = false;
+  }
+}
+
+function activeBotOf(data) {
+  const list = (data && Array.isArray(data.active_bots)) ? data.active_bots : [];
+  if (list.length === 0) {
+    selectedRoomCode = null;
+    return null;
+  }
+  const found = list.find(b => b.room_code === selectedRoomCode);
+  if (found) return found;
+  selectedRoomCode = list[0].room_code;
+  return list[0];
+}
+
+async function setStrategy(key, label) {
+  const payload = { strategy: key };
+  if (selectedRoomCode) payload.room_code = selectedRoomCode;
+  const r = await apiPost('/api/config', payload);
+  if (!r) return;
+  showToast('已切换为「' + label + '」');
+  await poll(true);
+}
+
+async function togglePause() {
+  if (!state) return;
+  const next = !state.config.pause_spending;
+  const payload = { pause_spending: next };
+  if (selectedRoomCode) payload.room_code = selectedRoomCode;
+  const r = await apiPost('/api/config', payload);
+  if (!r) return;
+  showToast(next ? '已暂停花钱，全部点数留给你' : '已恢复商店自动构筑');
+  await poll(true);
+}
+
+async function setPreferredChar(ide, label) {
+  if (!state) return;
+  const next = (state.config.preferred_char === ide && ide !== 'auto') ? 'auto' : ide;
+  const payload = { preferred_char: next };
+  if (selectedRoomCode) payload.room_code = selectedRoomCode;
+  const r = await apiPost('/api/config', payload);
+  if (!r) return;
+  showToast(next === 'auto' ? '已恢复「自动互补选角」' : ('已设为优先选「' + label + '」'));
+  await poll(true);
+}
+
+async function dismissBot(roomCode) {
+  if (!roomCode) return;
+  const r = await apiPost('/api/dismiss_bot', { room_code: roomCode });
+  if (!r) return;
+  showToast('已请离房间 ' + roomCode + ' 的云端机器人');
+  await poll(true);
+}
+
+async function deleteSave(runId) {
+  const r = await apiPost('/api/delete_save', { run_id: runId });
+  if (!r) return;
+  showToast('已删除该云端存档');
+  await poll(true);
+}
+
+function copyAddr() {
+  const txt = document.getElementById('serverAddr').textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(
+      () => showToast('已复制地址 ' + txt),
+      () => fallbackCopy(txt)
+    );
+  } else {
+    fallbackCopy(txt);
+  }
+}
+
+function fallbackCopy(txt) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast(ok ? ('已复制地址 ' + txt) : ('请长按选中复制：' + txt));
+  } catch (e) {
+    showToast('请长按选中复制：' + txt);
+  }
+}
+
+function render(data) {
+  state = data;
+  document.getElementById('authCard').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+
+  const bots = Array.isArray(data.active_bots) ? data.active_bots : [];
+  const bot = activeBotOf(data);
+  const cfg = data.config;
+
+  // Status pill
+  const pill = document.getElementById('statusPill');
+  const stTxt = document.getElementById('statusText');
+  pill.className = 'pill';
+  if (bot && bot.phase === 'in_run') {
+    pill.classList.add('live');
+    stTxt.textContent = '对局中 · 第' + bot.flor + '层 第' + bot.level + '关';
+  } else if (bot) {
+    pill.classList.add('lobby');
+    stTxt.textContent = '大厅准备中 · 房号 ' + bot.room_code;
+  } else if (data.human_rooms > 0) {
+    pill.classList.add('lobby');
+    stTxt.textContent = data.human_rooms + ' 个真人房间在线';
+  } else {
+    stTxt.textContent = '待命中 · 服务正常';
+  }
+
+  document.getElementById('serverAddr').textContent = data.relay_addr;
+
+  // Multi-room switcher (only when >1 bot rooms active)
+  const rt = document.getElementById('roomTabs');
+  const tabsFp = bots.map(b => b.room_code + ':' + b.phase + ':' + (b.room_code === selectedRoomCode ? '1' : '0')).join('|');
+  rt.classList.toggle('hidden', bots.length <= 1);
+  if (bots.length > 1 && tabsFp !== lastFp.roomTabs) {
+    lastFp.roomTabs = tabsFp;
+    rt.replaceChildren();
+    for (const b of bots) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'room-tab' + (b.room_code === selectedRoomCode ? ' active' : '');
+      btn.textContent = '房间 ' + b.room_code + (b.phase === 'in_run' ? ' (对局中)' : ' (大厅)');
+      btn.addEventListener('click', () => {
+        selectedRoomCode = b.room_code;
+        lastFp.deck = '';
+        lastFp.log = '';
+        lastFp.roomTabs = '';
+        render(state);
+      });
+      rt.appendChild(btn);
+    }
+  }
+
+  // Show only what is useful right now
+  document.getElementById('idleCard').classList.toggle('hidden', !!bot);
+  document.getElementById('liveCard').classList.toggle('hidden', !bot);
+
+  if (bot) {
+    const inRun = bot.phase === 'in_run';
+    document.getElementById('liveTitle').textContent = inRun
+      ? ('合作对局中（第' + bot.flor + '层 第' + bot.level + '关 · 难度 ' + bot.difficulty + '）')
+      : ('大厅等待开局 · 房间 ' + bot.room_code);
+    document.getElementById('liveSub').textContent = inRun
+      ? ('基础投掷 ' + bot.rolls_base + ' 次 · 手牌 ' + bot.handsize + ' 颗')
+      : (bot.bot_ready ? '机器人已准备' : '等待你选角并准备');
+    document.getElementById('stHostChar').textContent = bot.host_char_cn;
+    document.getElementById('stBotChar').textContent = bot.bot_char_cn;
+    document.getElementById('statPipsBox').classList.toggle('hidden', !inRun);
+    document.getElementById('statDeckBox').classList.toggle('hidden', !inRun);
+    document.getElementById('statsGrid').classList.toggle('two-col', !inRun);
+    if (inRun) {
+      document.getElementById('stPips').textContent = formatCompact(bot.shared_pips_est);
+      document.getElementById('stSpentDeck').textContent = formatCompact(bot.bot_total_spent) + ' / ' + bot.deck_size + '颗';
+    }
+  }
+
+  // Strategy buttons (safe DOM creation + diff guard)
+  const stratFp = cfg.strategy + '|' + Object.keys(data.strategies).join(',');
+  if (stratFp !== lastFp.strategy) {
+    lastFp.strategy = stratFp;
+    const sg = document.getElementById('strategyGrid');
+    sg.replaceChildren();
+    for (const [k, s] of Object.entries(data.strategies)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'seg-btn' + (cfg.strategy === k ? ' active' : '');
+      const t = document.createElement('div');
+      t.className = 't';
+      t.textContent = s.label;
+      const d = document.createElement('div');
+      d.className = 'd';
+      d.textContent = s.desc;
+      btn.append(t, d);
+      btn.addEventListener('click', () => setStrategy(k, s.label));
+      sg.appendChild(btn);
+    }
+  }
+
+  // Pause spending toggle
+  const pb = document.getElementById('pauseBtn');
+  pb.classList.toggle('on', !!cfg.pause_spending);
+  document.getElementById('pauseTitle').textContent = cfg.pause_spending ? '已暂停花钱（再点恢复）' : '暂停商店花钱';
+
+  // Character picker (safe DOM creation + diff guard)
+  document.getElementById('charHint').textContent = (bot && bot.phase === 'in_run')
+    ? '本局已锁定角色，此处修改将在下一局生效'
+    : '在大厅时点选会立刻同步换角；再点已选角色可恢复自动互补';
+  const charFp = cfg.preferred_char + '|' + data.chars.length;
+  if (charFp !== lastFp.chars) {
+    lastFp.chars = charFp;
+    const cg = document.getElementById('charGrid');
+    cg.replaceChildren();
+    const allChars = [{ ide: 'auto', cn: '自动互补', trait: '按你的角色补短板' }, ...data.chars];
+    for (const c of allChars) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'char-btn' + (cfg.preferred_char === c.ide ? ' active' : '');
+      const n = document.createElement('div');
+      n.className = 'n';
+      n.textContent = c.cn;
+      const m = document.createElement('div');
+      m.className = 'm';
+      m.textContent = c.trait;
+      btn.append(n, m);
+      btn.addEventListener('click', () => setPreferredChar(c.ide, c.cn));
+      cg.appendChild(btn);
+    }
+  }
+
+  // Deck card (only during in_run, safe DOM API)
+  const showDeck = !!(bot && bot.phase === 'in_run' && bot.deck.length > 0);
+  document.getElementById('deckCard').classList.toggle('hidden', !showDeck);
+  if (showDeck) {
+    document.getElementById('deckCount').textContent = '(' + bot.deck.length + ' 颗)';
+    const deckFp = bot.room_code + '|' + bot.deck.map(d => d.ide + ':' + d.level + ':' + d.enchant_ide).join('|');
+    if (deckFp !== lastFp.deck) {
+      lastFp.deck = deckFp;
+      const dl = document.getElementById('deckList');
+      dl.replaceChildren();
+      for (const d of bot.deck) {
+        const chip = document.createElement('div');
+        chip.className = 'die-chip r' + Number(d.rarity || 0);
+        if (d.faces_desc) chip.title = String(d.faces_desc);
+        const nameSp = document.createElement('span');
+        nameSp.textContent = String(d.ide);
+        chip.appendChild(nameSp);
+        if (d.level > 0) {
+          const lv = document.createElement('span');
+          lv.className = 'lv';
+          lv.textContent = '+' + d.level;
+          chip.appendChild(lv);
+        }
+        if (d.enchant_cn) {
+          const en = document.createElement('span');
+          en.className = 'en';
+          en.textContent = d.enchant_cn;
+          chip.appendChild(en);
+        }
+        dl.appendChild(chip);
+      }
+    }
+  } else {
+    lastFp.deck = '';
+  }
+
+  // Event log (only when events exist, safe DOM API + diff guard)
+  const showLog = !!(bot && bot.events && bot.events.length > 0);
+  document.getElementById('logCard').classList.toggle('hidden', !showLog);
+  if (showLog) {
+    const logFp = bot.room_code + '|' + bot.events.length + '|' + bot.events[0].ts + '|' + bot.events[0].text;
+    if (logFp !== lastFp.log) {
+      lastFp.log = logFp;
+      const ll = document.getElementById('logList');
+      ll.replaceChildren();
+      const allowedKinds = new Set(['shop', 'roll', 'vote', 'config', 'lobby', 'run', 'info']);
+      for (const e of bot.events) {
+        const row = document.createElement('div');
+        const kind = allowedKinds.has(e.kind) ? e.kind : 'info';
+        row.className = 'log-item ' + kind;
+        const ts = document.createElement('span');
+        ts.className = 'ts';
+        ts.textContent = String(e.ts || '');
+        const txt = document.createElement('span');
+        txt.textContent = String(e.text || '');
+        row.append(ts, txt);
+        ll.appendChild(row);
+      }
+    }
+  } else {
+    lastFp.log = '';
+  }
+
+  // Low-frequency management fold
+  const saves = Array.isArray(data.saves) ? data.saves : [];
+  const hasSaves = saves.length > 0;
+  const hasLobbyBot = !!(bot && bot.phase === 'lobby');
+  const fold = document.getElementById('manageFold');
+  fold.classList.toggle('hidden', !hasSaves && !hasLobbyBot);
+  document.getElementById('activeRoomCtrl').classList.toggle('hidden', !hasLobbyBot);
+
+  // Bind dismiss button strictly to current lobby room_code (disarm if room changes!)
+  const disBtn = document.getElementById('dismissBtn');
+  if (hasLobbyBot) {
+    document.getElementById('roomCtrlLabel').textContent = '房间 ' + bot.room_code + ' 中的云端机器人';
+    if (disBtn.dataset.armed === '1' && disBtn.dataset.armedTarget !== bot.room_code) {
+      disarmBtn(disBtn, '请离机器人');
+    }
+    disBtn.onclick = () => armAndRun(disBtn, bot.room_code, dismissBot, '请离机器人', '再点确认请离');
+  } else {
+    disarmBtn(disBtn, '请离机器人');
+    disBtn.onclick = null;
+  }
+
+  // Per-row DOM reconciliation for saves so armed delete buttons are NEVER reset when another save appears
+  const sw = document.getElementById('savesWrap');
+  const seenIds = new Set();
+  for (const sv of saves) {
+    const rid = String(sv.run_id);
+    seenIds.add(rid);
+    let entry = saveRowMap.get(rid);
+    if (!entry) {
+      const row = document.createElement('div');
+      row.className = 'save-row';
+      const info = document.createElement('div');
+      const titleEl = document.createElement('strong');
+      const subEl = document.createElement('div');
+      subEl.style.fontSize = '11.5px';
+      subEl.style.color = 'var(--muted)';
+      info.append(titleEl, subEl);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-danger';
+      btn.textContent = '删除存档';
+      btn.addEventListener('click', () => armAndRun(btn, rid, deleteSave, '删除存档', '再点确认删除'));
+      row.append(info, btn);
+      entry = { row, titleEl, subEl };
+      saveRowMap.set(rid, entry);
+      sw.appendChild(row);
+    }
+    entry.titleEl.textContent = '第' + sv.flor + '层 第' + sv.level + '关 · ' + sv.host_char_cn + ' + ' + sv.bot_char_cn;
+    entry.subEl.textContent = '难度 ' + sv.difficulty + ' · 机器人牌库 ' + sv.deck_size + ' 颗';
+  }
+  for (const [rid, entry] of Array.from(saveRowMap.entries())) {
+    if (!seenIds.has(rid)) {
+      entry.row.remove();
+      saveRowMap.delete(rid);
+    }
+  }
+}
+
+async function poll(force) {
+  if (mutating && !force) return false;
+  const seq = ++pollSeq;
+  try {
+    const res = await fetch('/api/status', {
+      cache: 'no-store',
+      headers: { 'X-Bot-Token': getToken() }
+    });
+    if (seq !== pollSeq) return false;
+    if (res.status === 401) {
+      showAuthPrompt();
+      return false;
+    }
+    if (res.ok) {
+      render(await res.json());
+      return true;
+    }
+  } catch (e) {
+    if (seq === pollSeq) {
+      document.getElementById('statusText').textContent = '连接断开，正在重连...';
+    }
+  }
+  return false;
+}
+
+poll(true);
+setInterval(() => poll(false), 2000);
+</script>
+</body>
+</html>

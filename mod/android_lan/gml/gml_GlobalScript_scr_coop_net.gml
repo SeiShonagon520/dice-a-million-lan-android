@@ -81,6 +81,43 @@ function coop_set_relay_host(_ip)
     coop_log("relay host updated -> " + _saved);
 }
 function coop_relay_port() { return 7777; }
+function coop_cloud_default_host() { return "127.0.0.1:7777"; }
+function coop_cloud_host()
+{
+    if (variable_global_exists("coop_cloud_host_cache") && is_string(global.coop_cloud_host_cache) && global.coop_cloud_host_cache != "")
+        return global.coop_cloud_host_cache;
+    var _cfg = game_save_id + "coop_cloud.txt";
+    var _host = coop_cloud_default_host();
+    if (file_exists(_cfg))
+    {
+        try
+        {
+            var _f = file_text_open_read(_cfg);
+            var _line = string_trim(file_text_read_string(_f));
+            file_text_close(_f);
+            if (_line != "")
+                _host = _line;
+        }
+        catch (_e) {}
+    }
+    global.coop_cloud_host_cache = _host;
+    return _host;
+}
+function coop_set_cloud_host(_raw)
+{
+    var _parsed = coop_parse_host_port(_raw, coop_relay_port());
+    if (_parsed.host == "") return;
+    var _saved = _parsed.host + ":" + string(_parsed.port);
+    global.coop_cloud_host_cache = _saved;
+    try
+    {
+        var _f = file_text_open_write(game_save_id + "coop_cloud.txt");
+        file_text_write_string(_f, _saved);
+        file_text_close(_f);
+    }
+    catch (_e) {}
+    coop_log("cloud relay host updated -> " + _saved);
+}
 function coop_relay_display()
 {
     var _h = coop_relay_host();
@@ -728,16 +765,44 @@ function coop_connect(_mode, _code)
         coop_log("connect called but socket already up, ignoring");
         return;
     }
-    coop_log("connect start: mode=" + _mode + " code=" + string(_code) + " host=" + coop_relay_host() + ":" + string(coop_relay_port()));
+    var _parsed = coop_parse_host_port(coop_cloud_host(), coop_relay_port());
+    coop_log("cloud connect start: mode=" + _mode + " code=" + string(_code) + " host=" + _parsed.host + ":" + string(_parsed.port));
+    global.coop.rx_filled = 0;
     global.coop.net_mode = "relay";
     global.coop.mode = _mode;
     global.coop.code = _code;
+    global.coop.role = (_mode == "create" || _mode == "create_bot") ? "host" : ((_mode == "join") ? "guest" : "");
     global.coop.state = "connecting";
+    global.coop.connect_started_at = current_time;
     global.coop.last_error = "";
+    global.coop.lobby_list = [];
     global.coop.socket = network_create_socket(network_socket_tcp);
-    var _rc = network_connect_raw_async(global.coop.socket, coop_relay_host(), coop_relay_port());
-    coop_log("connect_async started, async_id=" + string(_rc) + " socket=" + string(global.coop.socket));
+    var _rc = network_connect_raw_async(global.coop.socket, _parsed.host, _parsed.port);
+    coop_log("cloud connect_async started, async_id=" + string(_rc) + " socket=" + string(global.coop.socket));
     global.coop.connect_async_id = _rc;
+}
+
+function coop_cloud_connect(_mode, _code = "")
+{
+    coop_disconnect();
+    coop_connect(_mode, _code);
+    return true;
+}
+
+function coop_summon_bot()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (global.coop.net_mode != "relay" || global.coop.role != "host" || global.coop.state != "paired_wait") return;
+    coop_log("UI: sending SUMMON_BOT");
+    coop_send({ type: "SUMMON_BOT" });
+}
+
+function coop_dismiss_bot()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (global.coop.net_mode != "relay" || global.coop.role != "host" || !global.coop.peer_is_bot) return;
+    coop_log("UI: sending DISMISS_BOT");
+    coop_send({ type: "DISMISS_BOT" });
 }
 
 function coop_disconnect()
@@ -772,6 +837,7 @@ function coop_disconnect()
     global.coop.role = "";
     global.coop.code = "";
     global.coop.peer_present = false;
+    global.coop.peer_is_bot = false;
     global.coop.my_char_ide = "";
     global.coop.peer_char_ide = "";
     global.coop.host_char_ide = "";
@@ -1566,11 +1632,19 @@ function coop_send_roll_commit()
     if (global.coop.state != "in_run" || !global.coop.is_coop_run)
         return;
     var _dice = coop_collect_selected_dice();
-    coop_send({
+    var _msg = {
         type: "ROLL_COMMIT",
         dice: _dice,
         owner: global.coop.role
-    });
+    };
+    if (instance_exists(obj_runctrl))
+    {
+        _msg.flor = obj_runctrl.flor;
+        _msg.level = obj_runctrl.level;
+    }
+    if (instance_exists(obj_boss) && variable_instance_exists(obj_boss, "boss") && is_struct(obj_boss.boss) && variable_struct_exists(obj_boss.boss, "ide"))
+        _msg.boss_ide = obj_boss.boss.ide;
+    coop_send(_msg);
 }
 
 // Receiver — stash peer's committed selection. Actual spawn is deferred to
@@ -1746,7 +1820,19 @@ function coop_request_barrier(_id)
             break;
         case "shop":
             global.coop.my_shop_queued = true;
-            coop_send({ type: "BARRIER_READY", id: _id });
+            var _shop_msg = { type: "BARRIER_READY", id: _id };
+            if (variable_global_exists("score"))
+                _shop_msg.pips = coop_big_to_str(global.score);
+            if (instance_exists(obj_runctrl))
+            {
+                _shop_msg.flor = obj_runctrl.flor;
+                _shop_msg.level = obj_runctrl.level;
+                if (variable_instance_exists(obj_runctrl, "flor_local_level"))
+                    _shop_msg.flor_local_level = obj_runctrl.flor_local_level;
+            }
+            if (instance_exists(obj_shop) && variable_instance_exists(obj_shop, "state"))
+                _shop_msg.static_shop = (check_map() == "staticshop");
+            coop_send(_shop_msg);
             break;
     }
     return false; // peer must also be ready for action to proceed

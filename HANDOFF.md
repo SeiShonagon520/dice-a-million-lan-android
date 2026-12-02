@@ -1,8 +1,8 @@
 # Dice A Million 安卓局域网联机移植 — 项目交接文档（HANDOFF）
 
 > **项目根目录：** `D:\game\DiceAMillion-LAN`  
-> **GitHub 公开仓库：** `https://github.com/SeiShonagon520/dice-a-million-lan-android`（分支 `main`，已隔离版权资产与签名密钥）  
-> **最新状态：** 已完成 MuMu 模拟器（`2400×1080`）全流程实测、同热点免中继双人 P2P 联机、动态宽屏无黑边无拉伸全屏、全量中文汉化、6×2 角色选择弹窗重构、GitHub 图文仓库发布以及本机签名密钥冗余备份与一键构建脚本；最新已签名安装包位于 `output\DiceAMillion-LAN-v1.1.0.8.apk`（`202.43 MB`）。
+> **GitHub 公开仓库：** `https://github.com/SeiShonagon520/dice-a-million-lan-android`（分支 `main`，已隔离版权资产与签名密钥；最新提交 `afe3030`）  
+> **当前版本与最新状态：** `versionName=1.1.14`（`versionCode=1010014` / `coop_mod_version="0.34.0"` / `proto=1`）。在原有同热点免中继 P2P 联机、隔离联机存档续玩、心跳重连、独立 Boss 币与成就图鉴同步基础上，新增**云端公网中继 + 一键召唤智能合作机器人 + 单端口复用 Web 战术台**（支持异地房间码联机、互补选角、整手联动乘区构筑、顺从让经济、跟随投票、云端存档续玩与 6 位访问口令保护；私服地址通过已忽略的本地文件 `cloud_server.local.txt` 与服务端环境变量 `PUBLIC_RELAY_ADDR` 注入，绝不写入 Git）、`fnt_cjk` 缺失字形自动补齐与严格校验、以及游戏界面作者署名（诺子小姐）；最新已签名安装包位于 `output\DiceAMillion-LAN-v1.1.0.8.apk`。
 
 ---
 
@@ -36,7 +36,7 @@
 | 路径 | 用途说明 |
 | :--- | :--- |
 | `D:\game\DiceAMillion-LAN\build_apk.ps1` | **一键打包脚本**：UTMT 注入 -> 同步 `game.droid` -> Gradle Release 签名 -> `apksigner` 验签 -> 输出 APK |
-| `D:\game\DiceAMillion-LAN\output\DiceAMillion-LAN-v1.1.0.8.apk` | 最新已签名安卓 APK（`202.43 MB`，包名 `com.countlessnights.diceamillionlan`） |
+| `D:\game\DiceAMillion-LAN\output\DiceAMillion-LAN-v1.1.0.8.apk` | 最新已签名安卓 APK（`202.7 MB`，对应 `v1.1.14` / PC `1.1.0.8` 底座，包名 `com.countlessnights.diceamillionlan`） |
 | `D:\game\DiceAMillion-LAN\tools\android.keystore` | 主签名密钥文件（PKCS12，`alias: default_alias`，仅存于本机） |
 | `D:\game\DiceAMillion-LAN\keystore\android.keystore` | 本地冗余备份密钥（同目录附 `keystore.properties` 与 `SIGNING_INFO.txt`，仅存于本机） |
 | `D:\game\DiceAMillion-LAN\apk\yizhibaiwan.apk` | 原版 YYC 安卓 APK（仅用于提取图标与开屏图） |
@@ -138,3 +138,22 @@ Copy-Item "D:\game\DiceAMillion-LAN\tools\AndroidRunnerBuild\com.countlessnights
 3. **可选：PC `1.1.0.8` 跨端联机适配与 GitHub 同步：**
    * 若需要手机 ↔ PC 同玩，可为 PC 版 `data.win` 构建对齐协议的同版本 LAN Mod。
    * 后续每次有稳定功能更新时，使用 `.\build_apk.ps1` 出包实测后，同步更新 `README.md`、`README_EN.md` 与 `HANDOFF.md` 并推送到 GitHub `main` 分支。
+
+---
+
+## 7. 联机与单人数值平衡摸底备忘（供后续新想法直接引用）
+
+本轮已对照 `extracted\data_orig.win` 反编译源码与 `mod\android_lan\gml\` 核实核心数值机制，后续若要做难度、角色、联机倍率或新玩法改动，可直接参考以下定位：
+
+1. **联机 4 倍目标逻辑（`mod\android_lan\gml\gml_GlobalScript_scr_coop_net.gml`）：**
+   * `coop_apply_coop_targets()`（L1148–L1174）将 `obj_runctrl.target` 与 `target_n` 全部乘 `4`（v0.3 为 `2`，v0.33 改为 `4`）。
+   * 成因：`coop_inject_peer_dice()`（L1592+）会把队友提交的骰子以真实 `obj_dice` 注入本机桌面，双端各自结算 `2x` 骰子，再经 `coop_broadcast_spend_if_changed()`（L1310–L1357）与 `coop_apply_spend()`（L1477–L1507）做双边 DELTA 累加，基础投掷产出天然放大约 `2×2 = 4` 倍。
+   * 结构痛点（若后续想做平衡补丁可从此入手）：
+     - 前两关（单人 `15 -> 50`，4 倍后 `60 -> 200`）受原版开局 `rolls -= 2` / `rolls--` 压制，弱势前期角色容易卡死；
+     - `coop_apply_rolls_average()`（L1272–L1290）对双方 `rolls` 做 `floor((mine + peer) / 2)`，低 `rolls` 角色会拖累队友；
+     - `obj_cubesconverter` 的 Boss 币换算阈值挂钩 `obj_deckctrl.obj`（`[0, obj/2, obj*2, obj*5, obj*50, ...]`），连带变成 4 倍门槛；
+     - 共享 `global.score` 同时承担过关额度与商店消费，双方非对称构筑时容易互相挤占经济。
+2. **单人原版平衡现状（`extracted\pc_decompiled\` 与 `extracted\data_orig.win`）：**
+   * **目标陡增：** `obj_runctrl_Create_0.gml` 基础曲线从 `15 -> 500 -> 12,000 -> 500,000 -> 5,000,000`，强制淘汰纯加法构筑，后期高度依赖乘法叠加（甚至自带 `NaN`/`NaNeinf` 溢出保护）。
+   * **角色面板与经济倍率差距大：** 商店全部售价均除以 `char.stats.charm`（`pink` 为 `2` 即全店半价，`red` 为 `1.25`，`static` 为 `0.5` 即全店双倍价）；行动面板跨度极大（如 `green` 为 `handsize=7, diceperturn=10, d6×30`，`yellow` 为 `rolls=1`，`cyan` 为 `handsize=1, rolls=8, diceperturn=12`，`binary` 抓骰仅 `6` 且奇偶同选会自毁弃牌）。
+   * **高难度（Difficulty 1–6）逐级叠加惩罚：** `dif>=1` 减 `rolls` 且买投掷基础价翻倍；`dif>=2` 塞入 2 颗 `gray` 污染骰；`dif>=3` 新骰有 5% 诅咒概率；`dif>=4` 按 `_obj + _obj * level * (flor/30)` 膨胀目标（第 3 层 Boss 约 3.2 倍）；`dif>=5` `handsize--`（`cyan` 改为 `diceperturn -= 4`）；`dif>=6` 每次离开普通商店剩余点数直接减半。
