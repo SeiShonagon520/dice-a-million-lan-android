@@ -141,6 +141,17 @@ TryReplace("gml_Object_obj_display_Draw_64",
     "draw_surface(application_surface, 0, 0);",
     "coop_draw_widescreen_display();");
 
+// Fix widescreen off-center bug when overlapping screen shakes (e.g., roll + achievement popup) reset camera X to 0!
+TryReplace("gml_GlobalScript_scr_screen_shake",
+    "camera_set_view_pos(view_camera[0], 0, 0);",
+    "camera_set_view_pos(view_camera[0], variable_global_exists(\"_ws_cam_x\") ? global._ws_cam_x : 0, variable_global_exists(\"_ws_cam_y\") ? global._ws_cam_y : 0);");
+TryReplace("gml_Object_obj_screenshake_Create_0",
+    "cam_x = camera_get_view_x(view_camera[0]);\ncam_y = camera_get_view_y(view_camera[0]);",
+    "cam_x = variable_global_exists(\"_ws_cam_x\") ? global._ws_cam_x : camera_get_view_x(view_camera[0]);\ncam_y = variable_global_exists(\"_ws_cam_y\") ? global._ws_cam_y : camera_get_view_y(view_camera[0]);");
+TryReplace("gml_Object_obj_screenwave_Create_0",
+    "cam_x = camera_get_view_x(view_camera[0]);\ncam_y = camera_get_view_y(view_camera[0]);",
+    "cam_x = variable_global_exists(\"_ws_cam_x\") ? global._ws_cam_x : camera_get_view_x(view_camera[0]);\ncam_y = variable_global_exists(\"_ws_cam_y\") ? global._ws_cam_y : camera_get_view_y(view_camera[0]);");
+
 // Hide main-menu's offscreen backbutton on widescreen displays when not in char-select.
 if (Data.Code.ByName("gml_Object_obj_backbutton_Draw_73") != null)
     hookGroup.QueuePrepend("gml_Object_obj_backbutton_Draw_73",

@@ -202,7 +202,22 @@ function coop_update_widescreen_view()
         && global._ws_last_w == _ww
         && global._ws_last_h == _wh
         && global._ws_last_room == room)
+    {
+        // Self-heal camera position/size if screen_shake, achievement popup, or any native effect drifted it off-center!
+        if (!instance_exists(obj_screenshake) && !instance_exists(obj_screenwave)
+            && variable_global_exists("_ws_cam_x") && variable_global_exists("_ws_cam_w"))
+        {
+            var _c0 = view_camera[0];
+            if (_c0 != -1)
+            {
+                if (camera_get_view_width(_c0) != global._ws_cam_w || camera_get_view_height(_c0) != global._ws_cam_h)
+                    camera_set_view_size(_c0, global._ws_cam_w, global._ws_cam_h);
+                if (camera_get_view_x(_c0) != global._ws_cam_x || camera_get_view_y(_c0) != global._ws_cam_y)
+                    camera_set_view_pos(_c0, global._ws_cam_x, global._ws_cam_y);
+            }
+        }
         return;
+    }
     global._ws_last_w = _ww;
     global._ws_last_h = _wh;
     global._ws_last_room = room;
@@ -231,6 +246,11 @@ function coop_update_widescreen_view()
         _cam_x = 0;
         _cam_y = round((_base_h - _cam_h) * 0.5);
     }
+
+    global._ws_cam_x = _cam_x;
+    global._ws_cam_y = _cam_y;
+    global._ws_cam_w = _cam_w;
+    global._ws_cam_h = _cam_h;
 
     view_enabled = true;
     view_set_visible(0, true);
@@ -1636,23 +1656,27 @@ function coop_send_roll_commit()
         dice: _dice,
         owner: global.coop.role
     };
-    if (instance_exists(obj_runctrl))
+    // AI-only telemetry: keep human-to-human packets minimal and strictly isolated
+    if (global.coop.peer_is_bot)
     {
-        _msg.flor = obj_runctrl.flor;
-        _msg.level = obj_runctrl.level;
-    }
-    if (instance_exists(obj_boss) && variable_instance_exists(obj_boss, "boss") && is_struct(obj_boss.boss) && variable_struct_exists(obj_boss.boss, "ide"))
-        _msg.boss_ide = obj_boss.boss.ide;
-    if (instance_exists(obj_deckctrl) && variable_instance_exists(obj_deckctrl, "rings") && is_array(obj_deckctrl.rings))
-    {
-        var _ring_ids = [];
-        for (var _ri = 0; _ri < array_length(obj_deckctrl.rings); _ri++)
+        if (instance_exists(obj_runctrl))
         {
-            var _robj = obj_deckctrl.rings[_ri];
-            if (instance_exists(_robj) && variable_instance_exists(_robj, "ring") && is_struct(_robj.ring) && variable_struct_exists(_robj.ring, "ide"))
-                array_push(_ring_ids, _robj.ring.ide);
+            _msg.flor = obj_runctrl.flor;
+            _msg.level = obj_runctrl.level;
         }
-        _msg.rings = _ring_ids;
+        if (instance_exists(obj_boss) && variable_instance_exists(obj_boss, "boss") && is_struct(obj_boss.boss) && variable_struct_exists(obj_boss.boss, "ide"))
+            _msg.boss_ide = obj_boss.boss.ide;
+        if (instance_exists(obj_deckctrl) && variable_instance_exists(obj_deckctrl, "rings") && is_array(obj_deckctrl.rings))
+        {
+            var _ring_ids = [];
+            for (var _ri = 0; _ri < array_length(obj_deckctrl.rings); _ri++)
+            {
+                var _robj = obj_deckctrl.rings[_ri];
+                if (instance_exists(_robj) && variable_instance_exists(_robj, "ring") && is_struct(_robj.ring) && variable_struct_exists(_robj.ring, "ide"))
+                    array_push(_ring_ids, _robj.ring.ide);
+            }
+            _msg.rings = _ring_ids;
+        }
     }
     coop_send(_msg);
 }
@@ -1831,17 +1855,21 @@ function coop_request_barrier(_id)
         case "shop":
             global.coop.my_shop_queued = true;
             var _shop_msg = { type: "BARRIER_READY", id: _id };
-            if (variable_global_exists("score"))
-                _shop_msg.pips = coop_big_to_str(global.score);
-            if (instance_exists(obj_runctrl))
+            // AI-only shop telemetry: human-to-human stays pure {type, id}
+            if (global.coop.peer_is_bot)
             {
-                _shop_msg.flor = obj_runctrl.flor;
-                _shop_msg.level = obj_runctrl.level;
-                if (variable_instance_exists(obj_runctrl, "flor_local_level"))
-                    _shop_msg.flor_local_level = obj_runctrl.flor_local_level;
+                if (variable_global_exists("score"))
+                    _shop_msg.pips = coop_big_to_str(global.score);
+                if (instance_exists(obj_runctrl))
+                {
+                    _shop_msg.flor = obj_runctrl.flor;
+                    _shop_msg.level = obj_runctrl.level;
+                    if (variable_instance_exists(obj_runctrl, "flor_local_level"))
+                        _shop_msg.flor_local_level = obj_runctrl.flor_local_level;
+                }
+                if (instance_exists(obj_shop) && variable_instance_exists(obj_shop, "state"))
+                    _shop_msg.static_shop = (check_map() == "staticshop");
             }
-            if (instance_exists(obj_shop) && variable_instance_exists(obj_shop, "state"))
-                _shop_msg.static_shop = (check_map() == "staticshop");
             coop_send(_shop_msg);
             break;
     }
@@ -2093,6 +2121,7 @@ function coop_save_current_run()
         flor: obj_runctrl.flor,
         level: obj_runctrl.level,
         flor_local_level: obj_runctrl.flor_local_level,
+        is_bot_run: global.coop.peer_is_bot,
         state: _snap.state
     };
     _snap.coop_meta = _meta;
@@ -2189,7 +2218,11 @@ function coop_can_resume_save()
     var _pr = global.coop.peer_save_meta;
     if (!is_struct(_loc) || !is_struct(_pr)) return false;
     if (!variable_struct_exists(_loc, "run_id") || !variable_struct_exists(_pr, "run_id")) return false;
-    return (_loc.run_id != "" && _loc.run_id == _pr.run_id);
+    if (_loc.run_id == "" || _loc.run_id != _pr.run_id) return false;
+    // Double-isolation guard: AI (2x) saves and human (4x) saves can never cross-resume
+    if (variable_struct_exists(_loc, "is_bot_run") && (_loc.is_bot_run != global.coop.peer_is_bot))
+        return false;
+    return true;
 }
 
 // Build authoritative shared-state snapshot (from Host) for mid-run reconnect or lobby resume.

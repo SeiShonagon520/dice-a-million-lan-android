@@ -19,6 +19,7 @@ if (global.coop.server_socket >= 0 && _sock == global.coop.server_socket)
         global.coop.socket = _client_sock;
         global.coop.rx_filled = 0;
         global.coop.peer_present = true;
+        global.coop.peer_is_bot = false;
         global.coop.last_rx_time = current_time;
         global.coop.ping_timer = 180;
         global.coop.last_error = "";
@@ -124,6 +125,7 @@ switch (_type)
             {
                 global.coop.role = "guest";
                 global.coop.peer_present = true;
+                global.coop.peer_is_bot = false;
                 global.coop.last_rx_time = current_time;
                 global.coop.ping_timer = 180;
                 global.coop.last_error = "";
