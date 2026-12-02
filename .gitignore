@@ -1,0 +1,40 @@
+# Copyrighted game binaries, APKs, extracted assets & proprietary tools
+apk/
+extracted/
+output/
+mod/multidice/
+tools/utmt-cli/
+tools/utmt-cli.zip
+tools/GameMaker/
+tools/GameMaker-Installer-*.exe
+tools/EmptyRunner/
+tools/*.csx
+tools/android.keystore
+tools/*.jks
+tools/*.keystore
+
+# Android build artifacts, binaries, proprietary assets & caches
+tools/AndroidRunnerBuild/.gradle/
+tools/AndroidRunnerBuild/build/
+tools/AndroidRunnerBuild/*/build/
+tools/AndroidRunnerBuild/*/elibs/
+tools/AndroidRunnerBuild/*/jniLibs/
+tools/AndroidRunnerBuild/*/src/main/jniLibs/
+tools/AndroidRunnerBuild/*/libs/
+tools/AndroidRunnerBuild/*/src/main/assets/*.droid
+tools/AndroidRunnerBuild/*/src/main/assets/*.dat
+tools/AndroidRunnerBuild/*/src/main/assets/*.png
+tools/AndroidRunnerBuild/*/src/main/assets/resources/
+tools/AndroidRunnerBuild/*/src/main/assets/text/
+tools/AndroidRunnerBuild/*/src/main/res/drawable*/
+tools/AndroidRunnerBuild/local.properties
+
+# Logs, Python & OS caches
+relay/sessions.log
+relay/__pycache__/
+*.log
+*.bak
+*.tmp
+__pycache__/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,97 @@
+apply plugin: 'com.android.application'
+
+
+android {
+
+	namespace 'com.countlessnights.diceamillionlan'
+	
+    compileSdkVersion 35
+    buildToolsVersion "35.0.0"
+
+	
+	
+	compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+
+    defaultConfig {
+        applicationId "com.countlessnights.diceamillionlan"
+        minSdkVersion 21
+        targetSdkVersion 35
+		multiDexEnabled true
+    }
+
+	signingConfigs {
+        release {
+            storeFile file("D:/game/DiceAMillion-LAN/tools/android.keystore")
+            storePassword "android"
+            keyAlias "default_alias"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        release {
+			signingConfig signingConfigs.release
+			minifyEnabled false
+			shrinkResources false
+			getIsDefault().set(true)
+			ndk {
+                debugSymbolLevel 'FULL'
+            }
+			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),'proguard-rules.pro'
+			consumerProguardFiles 'proguard-rules.pro'
+            
+        }
+    }
+
+	sourceSets
+	{
+        main {
+            jni {
+                srcDirs = []
+            }
+
+            jniLibs {
+                srcDir 'elibs'
+            }
+        }
+	}
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+    androidResources {
+        noCompress += ['mp4', 'png']
+    }
+
+	
+	
+}
+
+dependencies {
+
+constraints {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0") {
+            because("kotlin-stdlib-jdk7 is now a part of kotlin-stdlib")
+        }
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0") {
+            because("kotlin-stdlib-jdk8 is now a part of kotlin-stdlib")
+        }
+    }
+
+    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
+	implementation 'androidx.multidex:multidex:2.0.1'
+    implementation files('libs/ini4j-0.5.2.jar')
+	implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.core:core:1.13.0'
+    implementation 'androidx.fragment:fragment:1.5.4'
+	
+}
+
+
