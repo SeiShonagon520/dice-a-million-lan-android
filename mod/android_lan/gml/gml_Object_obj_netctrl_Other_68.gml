@@ -19,9 +19,27 @@ if (global.coop.server_socket >= 0 && _sock == global.coop.server_socket)
         global.coop.socket = _client_sock;
         global.coop.rx_filled = 0;
         global.coop.peer_present = true;
-        global.coop.state = "paired";
+        global.coop.last_rx_time = current_time;
+        global.coop.ping_timer = 180;
         global.coop.last_error = "";
-        coop_log("direct host: guest connected from " + _client_ip + " sock=" + string(_client_sock));
+        if (global.coop.is_coop_run && global.coop.state == "in_run")
+        {
+            // Mid-run reconnect from Guest (either silent retry or restarted app).
+            global.coop.peer_disconnected = false;
+            global.coop.peer_exited_menu = false;
+            coop_log("direct host: guest reconnected mid-run from " + _client_ip + " sock=" + string(_client_sock));
+            var _offer = coop_build_live_sync();
+            _offer.type = "RUN_SYNC_OFFER";
+            coop_send(_offer);
+            coop_resend_active_barriers();
+        }
+        else
+        {
+            global.coop.state = "paired";
+            global.coop.peer_save_meta = undefined;
+            coop_log("direct host: guest connected from " + _client_ip + " sock=" + string(_client_sock));
+            coop_send_save_info();
+        }
     }
     exit;
 }
@@ -48,6 +66,10 @@ if (global.coop.udp_listen_socket >= 0 && _sock == global.coop.udp_listen_socket
                 if (is_struct(_umsg) && variable_struct_exists(_umsg, "type") && _umsg.type == "DICE_LAN_BEACON")
                 {
                     var _uport = variable_struct_exists(_umsg, "port") ? _umsg.port : coop_relay_port();
+                    var _uinrun = variable_struct_exists(_umsg, "in_run") && _umsg.in_run;
+                    var _urunid = variable_struct_exists(_umsg, "run_id") ? string(_umsg.run_id) : "";
+                    var _uflor = variable_struct_exists(_umsg, "flor") ? _umsg.flor : 0;
+                    var _ulvl = variable_struct_exists(_umsg, "level") ? _umsg.level : 0;
                     var _found = false;
                     for (var _li = 0; _li < array_length(global.coop.lan_hosts); _li++)
                     {
@@ -55,14 +77,26 @@ if (global.coop.udp_listen_socket >= 0 && _sock == global.coop.udp_listen_socket
                         {
                             global.coop.lan_hosts[_li].port = _uport;
                             global.coop.lan_hosts[_li].last_seen = current_time;
+                            global.coop.lan_hosts[_li].in_run = _uinrun;
+                            global.coop.lan_hosts[_li].run_id = _urunid;
+                            global.coop.lan_hosts[_li].flor = _uflor;
+                            global.coop.lan_hosts[_li].level = _ulvl;
                             _found = true;
                             break;
                         }
                     }
                     if (!_found)
                     {
-                        array_push(global.coop.lan_hosts, { ip: _uip, port: _uport, last_seen: current_time });
-                        coop_log("LAN host discovered: " + _uip + ":" + string(_uport));
+                        array_push(global.coop.lan_hosts, {
+                            ip: _uip,
+                            port: _uport,
+                            last_seen: current_time,
+                            in_run: _uinrun,
+                            run_id: _urunid,
+                            flor: _uflor,
+                            level: _ulvl
+                        });
+                        coop_log("LAN host discovered: " + _uip + ":" + string(_uport) + " in_run=" + string(_uinrun));
                     }
                 }
             }
@@ -80,15 +114,32 @@ switch (_type)
     case network_type_non_blocking_connect:
     {
         var _succ = ds_map_find_value(async_load, "succeeded");
+        global.coop.connect_started_at = 0;
         if (_succ)
         {
             if (global.coop.net_mode == "direct")
             {
                 global.coop.role = "guest";
                 global.coop.peer_present = true;
-                global.coop.state = "paired";
+                global.coop.last_rx_time = current_time;
+                global.coop.ping_timer = 180;
                 global.coop.last_error = "";
-                coop_log("direct TCP connected -> state=paired");
+                if (global.coop.is_coop_run && global.coop.state == "in_run")
+                {
+                    // Mid-run silent auto-reconnect succeeded!
+                    global.coop.peer_disconnected = false;
+                    global.coop.peer_exited_menu = false;
+                    global.coop.reconnect_timer = 0;
+                    coop_log("direct TCP mid-run reconnect succeeded -> sending REJOIN");
+                    coop_send({ type: "REJOIN", run_id: global.coop.run_id });
+                }
+                else
+                {
+                    global.coop.state = "paired";
+                    global.coop.peer_save_meta = undefined;
+                    coop_log("direct TCP connected -> state=paired");
+                    coop_send_save_info();
+                }
             }
             else
             {
@@ -104,9 +155,19 @@ switch (_type)
                 global.coop.socket = -1;
             }
             global.coop.rx_filled = 0;
-            global.coop.last_error = "连接失败，请确认房主 IP";
-            global.coop.state = "idle";
-            coop_log("tcp connect FAILED");
+            if (global.coop.is_coop_run && global.coop.state == "in_run")
+            {
+                // Keep waiting & auto-retry in 2.5s.
+                global.coop.peer_disconnected = true;
+                global.coop.reconnect_timer = 150;
+                coop_log("in_run auto-reconnect attempt failed, retrying in 2.5s");
+            }
+            else
+            {
+                global.coop.last_error = "连接失败，请确认房主 IP";
+                global.coop.state = "idle";
+                coop_log("tcp connect FAILED");
+            }
         }
         break;
     }
@@ -114,16 +175,32 @@ switch (_type)
     {
         var _rx = ds_map_find_value(async_load, "buffer");
         var _sz = ds_map_find_value(async_load, "size");
-        coop_log("rx bytes=" + string(_sz));
+        global.coop.last_rx_time = current_time;
         coop_rx_append(_rx, _sz);
         while (true)
         {
             var _msg = coop_rx_try_pop();
             if (_msg == undefined)
                 break;
-            coop_log_json("rx msg", _msg);
             var _t = variable_struct_get(_msg, "type");
-            if (_t == "ROOM")
+            if (_t != "PING" && _t != "PONG")
+                coop_log_json("rx msg", _msg);
+            if (_t == "PING")
+            {
+                coop_send({ type: "PONG", t: variable_struct_exists(_msg, "t") ? _msg.t : 0 });
+            }
+            else if (_t == "PONG")
+            {
+                // last_rx_time already updated above.
+            }
+            else if (_t == "COOP_SAVE_INFO")
+            {
+                if (variable_struct_exists(_msg, "has_save") && _msg.has_save && variable_struct_exists(_msg, "meta"))
+                    global.coop.peer_save_meta = _msg.meta;
+                else
+                    global.coop.peer_save_meta = undefined;
+            }
+            else if (_t == "ROOM")
             {
                 global.coop.role = _msg.role;
                 global.coop.code = _msg.code;
@@ -175,14 +252,132 @@ switch (_type)
                 {
                     global.coop.pending_run = {
                         char_ide: _msg.guest_ide,
+                        host_ide: variable_struct_exists(_msg, "host_ide") ? _msg.host_ide : "",
+                        guest_ide: _msg.guest_ide,
                         difficulty: _msg.difficulty,
-                        seed: _msg.seed
+                        seed: _msg.seed,
+                        run_id: variable_struct_exists(_msg, "run_id") ? _msg.run_id : ""
                     };
                 }
                 else
                 {
                     coop_log("RUN_START ignored (host already started locally)");
                 }
+            }
+            else if (_t == "RUN_RESUME")
+            {
+                // Host initiated resuming the matched coop save from the lobby.
+                if (global.coop.role == "guest")
+                {
+                    var _sv = coop_load_saved_run();
+                    if (_sv != undefined && variable_struct_exists(_sv, "coop_meta")
+                        && variable_struct_exists(_msg, "run_id")
+                        && _sv.coop_meta.run_id == _msg.run_id)
+                    {
+                        global.coop.pending_resume = { save_data: _sv, sync_override: _msg };
+                    }
+                    else
+                    {
+                        global.coop.last_error = "本地合作存档不一致，无法继续";
+                        coop_log("RUN_RESUME rejected: local save mismatch");
+                    }
+                }
+            }
+            else if (_t == "RUN_SYNC_OFFER")
+            {
+                // Host accepted our connection while Host is already in an active co-op run.
+                if (global.coop.is_coop_run && global.coop.state == "in_run")
+                {
+                    // Guest was still in-run and reconnected.
+                    global.coop.peer_disconnected = false;
+                    global.coop.peer_exited_menu = false;
+                    global.coop.pending_live_sync = _msg;
+                    coop_resend_active_barriers();
+                    coop_show_toast("已重新连接，进度已同步！", 200);
+                }
+                else
+                {
+                    // Guest restarted app and tapped Host's in-run room from Lobby!
+                    var _sv = coop_load_saved_run();
+                    if (_sv != undefined && variable_struct_exists(_sv, "coop_meta")
+                        && variable_struct_exists(_msg, "run_id")
+                        && _sv.coop_meta.run_id == _msg.run_id)
+                    {
+                        coop_log("RUN_SYNC_OFFER matched local coop save -> resuming into live match!");
+                        global.coop.pending_resume = { save_data: _sv, sync_override: _msg };
+                        coop_send({ type: "REJOIN_LOADED", run_id: _msg.run_id });
+                    }
+                    else
+                    {
+                        coop_log("RUN_SYNC_OFFER: no matching local save for run_id=" + string(variable_struct_exists(_msg, "run_id") ? _msg.run_id : ""));
+                        coop_disconnect();
+                        global.coop.last_error = "本地无该局存档，无法重连加入";
+                    }
+                }
+            }
+            else if (_t == "REJOIN")
+            {
+                // Guest reconnected mid-run and sent REJOIN.
+                if (global.coop.role == "host")
+                {
+                    if (global.coop.is_coop_run && global.coop.state == "in_run")
+                    {
+                        global.coop.peer_disconnected = false;
+                        global.coop.peer_exited_menu = false;
+                        var _ok = coop_build_live_sync();
+                        _ok.type = "REJOIN_OK";
+                        coop_send(_ok);
+                        coop_resend_active_barriers();
+                        coop_show_toast("队友已重新连接！", 200);
+                    }
+                    else
+                    {
+                        coop_send({ type: "REJOIN_HOST_IN_LOBBY" });
+                    }
+                }
+            }
+            else if (_t == "REJOIN_OK")
+            {
+                global.coop.peer_disconnected = false;
+                global.coop.peer_exited_menu = false;
+                global.coop.pending_live_sync = _msg;
+                coop_resend_active_barriers();
+                coop_show_toast("已重新连接，进度已同步！", 200);
+            }
+            else if (_t == "REJOIN_LOADED")
+            {
+                global.coop.peer_disconnected = false;
+                global.coop.peer_exited_menu = false;
+                coop_resend_active_barriers();
+                coop_show_toast("队友已重回对局！", 200);
+            }
+            else if (_t == "REJOIN_HOST_IN_LOBBY")
+            {
+                coop_save_current_run();
+                if (global.coop.socket >= 0)
+                {
+                    network_destroy(global.coop.socket);
+                    global.coop.socket = -1;
+                }
+                global.coop.peer_disconnected = true;
+                global.coop.peer_exited_menu = true;
+                global.coop.reconnect_timer = 0;
+                coop_show_toast("房主已回主菜单，进度已保存", 240);
+            }
+            else if (_t == "PEER_EXIT_MENU")
+            {
+                coop_save_current_run();
+                if (global.coop.socket >= 0)
+                {
+                    network_destroy(global.coop.socket);
+                    global.coop.socket = -1;
+                }
+                global.coop.rx_filled = 0;
+                global.coop.peer_present = false;
+                global.coop.peer_disconnected = true;
+                global.coop.peer_exited_menu = true;
+                global.coop.reconnect_timer = 0;
+                coop_show_toast("队友已返回主菜单，合作进度已保存", 240);
             }
             else if (_t == "SCORE_SET")
             {
@@ -290,26 +485,7 @@ switch (_type)
     case network_type_disconnect:
     {
         coop_log("socket closed by peer/relay");
-        if (global.coop.net_mode == "direct" && global.coop.role == "host" && global.coop.state == "paired" && !global.coop.is_coop_run)
-        {
-            // Peer left lobby before game started: keep hosting so another friend can join.
-            if (global.coop.socket >= 0)
-            {
-                network_destroy(global.coop.socket);
-                global.coop.socket = -1;
-            }
-            global.coop.rx_filled = 0;
-            global.coop.peer_present = false;
-            global.coop.peer_char_ide = "";
-            global.coop.peer_ready = false;
-            global.coop.my_ready = false;
-            global.coop.state = "paired_wait";
-            global.coop.last_error = "队友已断开，等待重新加入";
-        }
-        else
-        {
-            coop_disconnect();
-        }
+        coop_handle_peer_disconnect("队友已断开连接");
         break;
     }
     default:

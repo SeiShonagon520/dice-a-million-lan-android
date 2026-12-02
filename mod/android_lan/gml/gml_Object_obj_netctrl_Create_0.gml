@@ -32,14 +32,30 @@ global.coop = {
     // Lobby phase state.
     my_char_ide: "",
     peer_char_ide: "",
+    host_char_ide: "",
+    guest_char_ide: "",
     my_ready: false,
     peer_ready: false,
     run_seed: 0,
+    run_id: "",
     run_start_pending: false,
-    // Deferred run-start payload (populated by the async RUN_START handler, consumed
-    // in obj_netctrl.Step on the next frame so we're not mutating game state from
-    // inside an Async Networking event).
+    // Deferred run-start / resume / live-sync payloads (consumed in obj_netctrl.Step
+    // on the main thread so we never mutate gameplay state from Async Networking).
     pending_run: undefined,
+    pending_resume: undefined,
+    pending_live_sync: undefined,
+    // Isolated coop save metadata (local & peer) for resuming unfinished coop runs.
+    local_save_meta: undefined,
+    peer_save_meta: undefined,
+    // Heartbeat & mid-run reconnect state.
+    peer_disconnected: false,
+    peer_exited_menu: false,
+    reconnect_timer: 0,
+    connect_started_at: 0,
+    last_rx_time: 0,
+    ping_timer: 0,
+    status_toast: "",
+    status_toast_timer: 0,
     // v0.8.2: deferred ROLL_DIE queue (v0.17: unused, kept for compat).
     pending_roll_dice: [],
     // v0.17: peer's selected dice from latest ROLL_COMMIT, consumed by
@@ -129,3 +145,4 @@ coop_log("game_save_id=" + game_save_id);
 // with solo defaults). Any later snapshot attempt risks capturing a doubled-by-coop state
 // if a previous coop run left obj_runctrl.target modified.
 coop_ensure_solo_targets_snapshotted();
+coop_refresh_local_save_meta();

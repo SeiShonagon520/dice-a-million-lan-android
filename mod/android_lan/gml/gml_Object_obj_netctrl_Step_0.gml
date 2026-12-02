@@ -1,5 +1,8 @@
-// Direct LAN P2P: broadcast UDP discovery beacon every ~1s while host waits for a peer.
-if (global.coop.net_mode == "direct" && global.coop.role == "host" && global.coop.state == "paired_wait")
+// Direct LAN P2P: broadcast UDP discovery beacon every ~1s while host waits for a peer
+// (both in lobby and while waiting for a disconnected peer to rejoin mid-run).
+if (global.coop.net_mode == "direct" && global.coop.role == "host"
+    && (global.coop.state == "paired_wait"
+        || (global.coop.state == "in_run" && global.coop.is_coop_run && global.coop.peer_disconnected && !global.coop.peer_exited_menu)))
 {
     global.coop.beacon_timer -= 1;
     if (global.coop.beacon_timer <= 0)
@@ -8,6 +11,81 @@ if (global.coop.net_mode == "direct" && global.coop.role == "host" && global.coo
         coop_send_lan_beacon();
     }
 }
+
+// Toast countdown.
+if (global.coop.status_toast_timer > 0)
+{
+    global.coop.status_toast_timer -= 1;
+    if (global.coop.status_toast_timer <= 0)
+        global.coop.status_toast = "";
+}
+
+// TCP connect timeout (8s) so a bad IP doesn't hang Android for 60s.
+if (global.coop.state == "connecting" && global.coop.connect_started_at > 0
+    && (current_time - global.coop.connect_started_at > 8000))
+{
+    coop_log("TCP connect timeout (8s)");
+    if (global.coop.socket >= 0)
+    {
+        network_destroy(global.coop.socket);
+        global.coop.socket = -1;
+    }
+    global.coop.connect_started_at = 0;
+    global.coop.state = "idle";
+    global.coop.last_error = "连接超时，请确认房主 IP 与同一热点";
+}
+
+// Heartbeat PING/PONG & silent-drop detection (12s timeout) during paired or in_run.
+if ((global.coop.state == "paired" || global.coop.state == "in_run")
+    && global.coop.socket >= 0
+    && !global.coop.peer_disconnected)
+{
+    if (global.coop.last_rx_time == 0)
+        global.coop.last_rx_time = current_time;
+    global.coop.ping_timer -= 1;
+    if (global.coop.ping_timer <= 0)
+    {
+        global.coop.ping_timer = 180; // every ~3 seconds
+        coop_send({ type: "PING", t: current_time });
+    }
+    if (current_time - global.coop.last_rx_time > 12000)
+    {
+        coop_log("heartbeat timeout (>12s without rx)");
+        coop_handle_peer_disconnect("连接超时");
+    }
+}
+
+// Guest mid-run auto-reconnect timer (only if Host didn't intentionally exit to menu).
+if (global.coop.is_coop_run
+    && global.coop.state == "in_run"
+    && global.coop.role == "guest"
+    && global.coop.net_mode == "direct"
+    && global.coop.peer_disconnected
+    && !global.coop.peer_exited_menu
+    && global.coop.socket < 0)
+{
+    global.coop.reconnect_timer -= 1;
+    if (global.coop.reconnect_timer <= 0)
+    {
+        global.coop.reconnect_timer = 180;
+        coop_reconnect_direct_in_run();
+    }
+}
+else if (global.coop.is_coop_run
+    && global.coop.state == "in_run"
+    && global.coop.role == "guest"
+    && global.coop.peer_disconnected
+    && global.coop.socket >= 0
+    && global.coop.connect_started_at > 0
+    && (current_time - global.coop.connect_started_at > 6000))
+{
+    // In-run reconnect attempt timed out: clean socket and retry next cycle.
+    network_destroy(global.coop.socket);
+    global.coop.socket = -1;
+    global.coop.connect_started_at = 0;
+    global.coop.reconnect_timer = 120;
+}
+
 // Prune stale discovered LAN hosts (>5s since last beacon).
 if (global.coop.state == "browsing" && array_length(global.coop.lan_hosts) > 0)
 {
@@ -26,7 +104,26 @@ if (global.coop.pending_run != undefined)
     global.coop.pending_run = undefined;
     coop_log("Step: consuming deferred RUN_START (char=" + _p.char_ide + ", seed=" + string(_p.seed) + ")");
     var _char = coop_find_char_by_ide(_p.char_ide);
-    coop_start_run(_char, _p.difficulty, _p.seed);
+    var _rid = variable_struct_exists(_p, "run_id") ? _p.run_id : "";
+    var _hide = variable_struct_exists(_p, "host_ide") ? _p.host_ide : "";
+    var _gide = variable_struct_exists(_p, "guest_ide") ? _p.guest_ide : _p.char_ide;
+    coop_start_run(_char, _p.difficulty, _p.seed, _rid, _hide, _gide);
+}
+
+// Consume deferred coop save resume / mid-run rejoin load on the main thread.
+if (global.coop.pending_resume != undefined)
+{
+    var _pr = global.coop.pending_resume;
+    global.coop.pending_resume = undefined;
+    coop_resume_run(_pr.save_data, _pr.sync_override);
+}
+
+// Consume deferred live shared-state sync on the main thread.
+if (global.coop.pending_live_sync != undefined)
+{
+    var _ls = global.coop.pending_live_sync;
+    global.coop.pending_live_sync = undefined;
+    coop_apply_live_sync(_ls);
 }
 
 // v0.17: pending_roll_dice queue is no longer used (ROLL_DIE replaced by
@@ -121,6 +218,7 @@ if (global.coop.pending_gameover)
     {
         global.coop.pending_gameover = false;
         global.coop.gameover_broadcasted = true;
+        coop_delete_saved_run();
         var _inst = instance_create_layer(683, 384, "hud_over", obj_gameover);
         if (_inst != noone)
             _inst.winmode = global.coop.pending_gameover_winmode;

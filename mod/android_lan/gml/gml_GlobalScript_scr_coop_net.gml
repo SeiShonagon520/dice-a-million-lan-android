@@ -411,7 +411,7 @@ function coop_rx_try_pop()
         return undefined;
     buffer_seek(global.coop.rx_buf, buffer_seek_start, 0);
     var _ln = buffer_read(global.coop.rx_buf, buffer_u32);
-    if (_ln == 0 || _ln > 65536)
+    if (_ln == 0 || _ln > 524288)
     {
         coop_log("invalid frame length: " + string(_ln) + ", resetting rx_buf");
         global.coop.rx_filled = 0;
@@ -467,7 +467,8 @@ function coop_send(_obj)
     var _sz = buffer_get_size(_frame);
     var _rc = network_send_raw(global.coop.socket, _frame, _sz);
     buffer_delete(_frame);
-    coop_log_json("tx", _obj);
+    if (!variable_struct_exists(_obj, "type") || (_obj.type != "PING" && _obj.type != "PONG"))
+        coop_log_json("tx", _obj);
     if (_rc < 0)
         coop_log("send failed rc=" + string(_rc));
 }
@@ -503,16 +504,23 @@ function coop_send_lan_beacon()
 {
     if (!variable_global_exists("coop") || global.coop == undefined) return;
     if (global.coop.net_mode != "direct" || global.coop.role != "host") return;
-    if (global.coop.state != "paired_wait") return;
+    var _waiting_lobby = (global.coop.state == "paired_wait");
+    var _waiting_rejoin = (global.coop.state == "in_run" && global.coop.is_coop_run && global.coop.peer_disconnected);
+    if (!_waiting_lobby && !_waiting_rejoin) return;
     if (global.coop.udp_beacon_socket < 0) return;
     try
     {
-        var _json = json_stringify({
+        var _payload = {
             type: "DICE_LAN_BEACON",
             proto: coop_proto_version(),
             "mod": coop_mod_version(),
-            port: coop_relay_port()
-        });
+            port: coop_relay_port(),
+            in_run: _waiting_rejoin,
+            run_id: _waiting_rejoin ? global.coop.run_id : "",
+            flor: (_waiting_rejoin && instance_exists(obj_runctrl)) ? obj_runctrl.flor : 0,
+            level: (_waiting_rejoin && instance_exists(obj_runctrl)) ? obj_runctrl.level : 0
+        };
+        var _json = json_stringify(_payload);
         var _buf = buffer_create(1, buffer_grow, 1);
         buffer_write(_buf, buffer_text, _json);
         var _sz = buffer_tell(_buf);
@@ -562,11 +570,33 @@ function coop_connect_direct(_ip, _port)
     global.coop.role = "guest";
     global.coop.code = _clean;
     global.coop.state = "connecting";
+    global.coop.connect_started_at = current_time;
     global.coop.last_error = "";
     global.coop.socket = network_create_socket(network_socket_tcp);
     var _rc = network_connect_raw_async(global.coop.socket, _clean, _port);
     global.coop.connect_async_id = _rc;
     coop_log("direct connect start -> " + _clean + ":" + string(_port) + " sock=" + string(global.coop.socket));
+}
+
+// Mid-run silent auto-reconnect for Guest: keeps is_coop_run & state="in_run" intact.
+function coop_reconnect_direct_in_run()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run || global.coop.role != "guest") return;
+    if (!global.coop.peer_disconnected) return;
+    var _ip = (global.coop.code != "") ? global.coop.code : coop_relay_host();
+    if (_ip == "") return;
+    if (global.coop.socket >= 0)
+    {
+        network_destroy(global.coop.socket);
+        global.coop.socket = -1;
+    }
+    global.coop.rx_filled = 0;
+    global.coop.connect_started_at = current_time;
+    global.coop.socket = network_create_socket(network_socket_tcp);
+    var _rc = network_connect_raw_async(global.coop.socket, _ip, coop_relay_port());
+    global.coop.connect_async_id = _rc;
+    coop_log("in_run auto-reconnect -> " + _ip + ":" + string(coop_relay_port()) + " sock=" + string(global.coop.socket));
 }
 
 function coop_connect(_mode, _code)
@@ -622,9 +652,22 @@ function coop_disconnect()
     global.coop.peer_present = false;
     global.coop.my_char_ide = "";
     global.coop.peer_char_ide = "";
+    global.coop.host_char_ide = "";
+    global.coop.guest_char_ide = "";
     global.coop.my_ready = false;
     global.coop.peer_ready = false;
+    global.coop.run_id = "";
     global.coop.is_coop_run = false;
+    global.coop.peer_disconnected = false;
+    global.coop.peer_exited_menu = false;
+    global.coop.reconnect_timer = 0;
+    global.coop.connect_started_at = 0;
+    global.coop.last_rx_time = 0;
+    global.coop.ping_timer = 0;
+    global.coop.peer_save_meta = undefined;
+    global.coop.pending_run = undefined;
+    global.coop.pending_resume = undefined;
+    global.coop.pending_live_sync = undefined;
     global.coop.my_scoring = false;
     global.coop.peer_scoring = false;
     global.coop.peer_scoring_since = 0;
@@ -685,14 +728,15 @@ function coop_send_ready(_state)
     coop_send({ type: "READY", state: _state });
 }
 
-function coop_send_run_start(_seed, _host_ide, _guest_ide, _difficulty)
+function coop_send_run_start(_seed, _host_ide, _guest_ide, _difficulty, _run_id = "")
 {
     coop_send({
         type: "RUN_START",
         seed: _seed,
         host_ide: _host_ide,
         guest_ide: _guest_ide,
-        difficulty: _difficulty
+        difficulty: _difficulty,
+        run_id: _run_id
     });
 }
 
@@ -1475,14 +1519,14 @@ function coop_find_char_by_ide(_ide)
 // Kick off the standard solo-run start flow with the given character + seed.
 // Mirrors the sequence in obj_main_menu Step when state == "play".
 // Called on both clients simultaneously when the host emits RUN_START.
-function coop_start_run(_char, _difficulty, _seed)
+function coop_start_run(_char, _difficulty, _seed, _run_id = "", _host_ide = "", _guest_ide = "")
 {
     if (_char == undefined)
     {
         coop_log("start_run ABORT: char is undefined");
         return;
     }
-    coop_log("start_run: char=" + _char.ide + " difficulty=" + string(_difficulty) + " seed=" + string(_seed));
+    coop_log("start_run: char=" + _char.ide + " difficulty=" + string(_difficulty) + " seed=" + string(_seed) + " run_id=" + string(_run_id));
     obj_runctrl.char = _char;
     obj_runctrl.difficulty = _difficulty;
     // v0.5: store the host-supplied seed on obj_runctrl. The patched run_setup block
@@ -1491,9 +1535,20 @@ function coop_start_run(_char, _difficulty, _seed)
     // bosses, and shop content from the same RNG stream.
     obj_runctrl.seed = _seed;
     global.coop.run_seed = _seed;
+    global.coop.run_id = (_run_id != "") ? _run_id : (string(_seed) + "_" + string(current_time));
+    if (_host_ide != "") global.coop.host_char_ide = _host_ide;
+    if (_guest_ide != "") global.coop.guest_char_ide = _guest_ide;
     obj_runctrl.loading = false;
     obj_runctrl.run_setup = false;
     global.coop.state = "in_run";
+    global.coop.peer_disconnected = false;
+    global.coop.peer_exited_menu = false;
+    global.coop.reconnect_timer = 0;
+    global.coop.last_rx_time = current_time;
+    global.coop.ping_timer = 180;
+
+    // Starting a brand-new coop run replaces any previous unfinished coop save.
+    coop_delete_saved_run();
 
     // v0.3: mark this as a coop run and apply x2 targets.
     global.coop.is_coop_run = true;
@@ -1540,4 +1595,450 @@ function coop_start_run(_char, _difficulty, _seed)
         instance_create_layer(0, 0, "controllers", obj_deckctrl);
         choose_music();
     };
+}
+
+// ============================================================================
+// Isolated Co-op Save / Resume & Mid-Run Reconnect System
+// ============================================================================
+
+function coop_show_toast(_msg, _frames = 180)
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    global.coop.status_toast = string(_msg);
+    global.coop.status_toast_timer = _frames;
+}
+
+function coop_save_path()
+{
+    var _prof = (instance_exists(obj_settings) && variable_instance_exists(obj_settings, "profile")) ? obj_settings.profile : 1;
+    return game_save_id + "coop_run_" + string(_prof) + ".sav";
+}
+
+function coop_delete_saved_run()
+{
+    var _p = coop_save_path();
+    try
+    {
+        if (file_exists(_p))
+            file_delete(_p);
+    }
+    catch (_e) {}
+    if (variable_global_exists("coop") && global.coop != undefined)
+        global.coop.local_save_meta = undefined;
+    coop_log("deleted coop save: " + _p);
+}
+
+// Save the active co-op run into its own isolated file (coop_run_<profile>.sav)
+// without touching the player's solo run_<profile>.sav or retrieved_run slot.
+function coop_save_current_run()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return false;
+    if (!global.coop.is_coop_run) return false;
+    if (!instance_exists(obj_runctrl) || !instance_exists(obj_deckctrl) || !instance_exists(obj_shop) || !instance_exists(obj_settings))
+        return false;
+    if (instance_exists(obj_gameover))
+    {
+        coop_delete_saved_run();
+        return false;
+    }
+    if (instance_exists(obj_introreward) || instance_exists(obj_shop_hollowoffer))
+        return false;
+    if (!check_if_run_can_be_saved())
+        return false;
+    // Do not overwrite a clean pre-roll checkpoint with a mid-animation roll state.
+    if (obj_deckctrl.state == obj_deckctrl.state_rolling || obj_deckctrl.state == obj_deckctrl.state_rolled)
+        return false;
+
+    var _prof_idx = obj_settings.profile - 1;
+    var _saved_solo_slot = obj_settings.retrieved_run[_prof_idx];
+    var _snap = undefined;
+    try
+    {
+        _snap = save_run(true);
+    }
+    catch (_e)
+    {
+        coop_log("coop_save_current_run: save_run(true) failed: " + string(_e));
+    }
+    // Always restore solo slot in memory so solo Continue is never polluted.
+    obj_settings.retrieved_run[_prof_idx] = _saved_solo_slot;
+
+    if (!is_struct(_snap) || !check_if_run_is_valid(_snap))
+        return false;
+
+    var _meta = {
+        run_id: global.coop.run_id,
+        role: global.coop.role,
+        seed: global.coop.run_seed,
+        host_ide: global.coop.host_char_ide,
+        guest_ide: global.coop.guest_char_ide,
+        roll_counter: global.coop.roll_counter,
+        flor: obj_runctrl.flor,
+        level: obj_runctrl.level,
+        flor_local_level: obj_runctrl.flor_local_level,
+        state: _snap.state
+    };
+    _snap.coop_meta = _meta;
+
+    try
+    {
+        var _json = json_stringify(_snap);
+        var _buf = buffer_create(1, buffer_grow, 1);
+        buffer_write(_buf, buffer_text, _json);
+        var _sz = buffer_tell(_buf);
+        var _comp = buffer_compress(_buf, 0, _sz);
+        buffer_delete(_buf);
+        buffer_save(_comp, coop_save_path());
+        buffer_delete(_comp);
+        global.coop.local_save_meta = _meta;
+        coop_log("saved coop run: id=" + string(_meta.run_id) + " F" + string(_meta.flor) + " L" + string(_meta.level) + " state=" + string(_meta.state));
+        return true;
+    }
+    catch (_e)
+    {
+        coop_log("coop_save_current_run write failed: " + string(_e));
+        return false;
+    }
+}
+
+function coop_load_saved_run()
+{
+    var _p = coop_save_path();
+    if (!file_exists(_p))
+        return undefined;
+    try
+    {
+        var _raw = buffer_load(_p);
+        if (_raw < 0) return undefined;
+        var _dec = buffer_decompress(_raw);
+        buffer_delete(_raw);
+        if (_dec < 0) return undefined;
+        buffer_seek(_dec, buffer_seek_start, 0);
+        var _str = buffer_read(_dec, buffer_text);
+        buffer_delete(_dec);
+        var _data = json_parse(_str);
+        if (!is_struct(_data) || !check_if_run_is_valid(_data) || !variable_struct_exists(_data, "coop_meta"))
+            return undefined;
+        return _data;
+    }
+    catch (_e)
+    {
+        coop_log("coop_load_saved_run failed: " + string(_e));
+        return undefined;
+    }
+}
+
+function coop_refresh_local_save_meta()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return undefined;
+    var _data = coop_load_saved_run();
+    if (_data != undefined && variable_struct_exists(_data, "coop_meta"))
+        global.coop.local_save_meta = _data.coop_meta;
+    else
+        global.coop.local_save_meta = undefined;
+    return global.coop.local_save_meta;
+}
+
+function coop_send_save_info()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    var _meta = coop_refresh_local_save_meta();
+    coop_send({
+        type: "COOP_SAVE_INFO",
+        has_save: (_meta != undefined),
+        meta: (_meta != undefined) ? _meta : {}
+    });
+}
+
+function coop_can_resume_save()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return false;
+    var _loc = global.coop.local_save_meta;
+    var _pr = global.coop.peer_save_meta;
+    if (!is_struct(_loc) || !is_struct(_pr)) return false;
+    if (!variable_struct_exists(_loc, "run_id") || !variable_struct_exists(_pr, "run_id")) return false;
+    return (_loc.run_id != "" && _loc.run_id == _pr.run_id);
+}
+
+// Build authoritative shared-state snapshot (from Host) for mid-run reconnect or lobby resume.
+function coop_build_live_sync(_from_save = undefined)
+{
+    var _out = {
+        run_id: global.coop.run_id,
+        seed: global.coop.run_seed,
+        host_ide: global.coop.host_char_ide,
+        guest_ide: global.coop.guest_char_ide,
+        roll_counter: global.coop.roll_counter,
+        flor: 1,
+        level: 1,
+        flor_local_level: 0,
+        pips: "0",
+        score: "0",
+        cubes: 0,
+        rolls: 0,
+        boss_hp: -1
+    };
+    if (_from_save != undefined && is_struct(_from_save))
+    {
+        if (variable_struct_exists(_from_save, "coop_meta"))
+        {
+            _out.run_id = _from_save.coop_meta.run_id;
+            _out.seed = _from_save.coop_meta.seed;
+            _out.host_ide = _from_save.coop_meta.host_ide;
+            _out.guest_ide = _from_save.coop_meta.guest_ide;
+            _out.roll_counter = _from_save.coop_meta.roll_counter;
+            _out.flor = _from_save.coop_meta.flor;
+            _out.level = _from_save.coop_meta.level;
+            _out.flor_local_level = _from_save.coop_meta.flor_local_level;
+        }
+        if (variable_struct_exists(_from_save, "general"))
+        {
+            _out.pips = coop_big_to_str(_from_save.general.scored);
+            _out.score = coop_big_to_str(_from_save.general.total_score);
+            _out.cubes = _from_save.general.cubes;
+            _out.rolls = _from_save.general.rolls;
+        }
+        if (variable_struct_exists(_from_save, "finalbosshp"))
+            _out.boss_hp = _from_save.finalbosshp;
+        return _out;
+    }
+    if (instance_exists(obj_runctrl))
+    {
+        _out.flor = obj_runctrl.flor;
+        _out.level = obj_runctrl.level;
+        _out.flor_local_level = obj_runctrl.flor_local_level;
+        _out.score = coop_big_to_str(obj_runctrl.total_score);
+    }
+    if (variable_global_exists("score"))
+        _out.pips = coop_big_to_str(global.score);
+    if (instance_exists(obj_deckctrl))
+    {
+        _out.cubes = obj_deckctrl.cubes;
+        _out.rolls = obj_deckctrl.rolls;
+    }
+    if (instance_exists(obj_finalboss))
+        _out.boss_hp = obj_finalboss.hp;
+    return _out;
+}
+
+// Apply Host's authoritative shared pool snapshot on Guest (after rejoin or resume).
+function coop_apply_live_sync(_msg)
+{
+    if (!is_struct(_msg)) return;
+    if (!instance_exists(obj_runctrl) || !instance_exists(obj_deckctrl)) return;
+    try
+    {
+        if (variable_struct_exists(_msg, "pips"))
+            global.score = coop_big_from_str(_msg.pips);
+        if (variable_struct_exists(_msg, "score"))
+            obj_runctrl.total_score = coop_big_from_str(_msg.score);
+        if (variable_struct_exists(_msg, "cubes") && is_real(_msg.cubes))
+            obj_deckctrl.cubes = _msg.cubes;
+        if (variable_struct_exists(_msg, "rolls") && is_real(_msg.rolls) && _msg.rolls >= 0)
+        {
+            obj_deckctrl.rolls = _msg.rolls;
+            global.coop.last_sent_rolls = _msg.rolls;
+        }
+        if (variable_struct_exists(_msg, "roll_counter") && is_real(_msg.roll_counter))
+            global.coop.roll_counter = _msg.roll_counter;
+        if (variable_struct_exists(_msg, "boss_hp") && is_real(_msg.boss_hp) && _msg.boss_hp >= 1 && instance_exists(obj_finalboss))
+            obj_finalboss.hp = _msg.boss_hp;
+        coop_rebase();
+        coop_log("applied live sync: pips=" + string(global.score) + " cubes=" + string(obj_deckctrl.cubes) + " rolls=" + string(obj_deckctrl.rolls));
+    }
+    catch (_e)
+    {
+        coop_log("coop_apply_live_sync failed: " + string(_e));
+    }
+}
+
+// After a mid-run reconnect, re-broadcast any active local barrier/vote/scoring state
+// so neither side gets stuck waiting on a message lost during the disconnect.
+function coop_resend_active_barriers()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run || global.coop.socket < 0) return;
+    if (global.coop.my_roll_queued)
+        coop_send_roll_commit();
+    if (global.coop.my_shop_queued)
+        coop_send({ type: "BARRIER_READY", id: "shop" });
+    if (global.coop.my_map_vote != "")
+        coop_send({ type: "MAP_VOTE", vote: global.coop.my_map_vote });
+    if (global.coop.my_board_pick != undefined)
+        coop_send({ type: "BOARD_PICK", pos: global.coop.my_board_pick.pos, branch: global.coop.my_board_pick.branch, role: global.coop.role });
+    coop_send({ type: "STATE_SYNC", scoring: global.coop.my_scoring });
+}
+
+// Resume an unfinished co-op save from main menu (or after Guest app restart rejoin).
+function coop_resume_run(_save_data, _sync_override = undefined)
+{
+    if (!is_struct(_save_data) || !variable_struct_exists(_save_data, "coop_meta"))
+    {
+        coop_log("coop_resume_run ABORT: invalid save data");
+        return;
+    }
+    var _meta = _save_data.coop_meta;
+    coop_log("coop_resume_run: id=" + string(_meta.run_id) + " F" + string(_meta.flor) + " L" + string(_meta.level));
+
+    obj_runctrl.loading = true;
+    obj_runctrl.run_setup = false;
+    global.coop.is_coop_run = true;
+    global.coop.state = "in_run";
+    global.coop.run_id = _meta.run_id;
+    global.coop.run_seed = _meta.seed;
+    global.coop.host_char_ide = _meta.host_ide;
+    global.coop.guest_char_ide = _meta.guest_ide;
+    global.coop.roll_counter = _meta.roll_counter;
+    global.coop.peer_disconnected = false;
+    global.coop.peer_exited_menu = false;
+    global.coop.reconnect_timer = 0;
+    global.coop.last_rx_time = current_time;
+    global.coop.ping_timer = 180;
+
+    // Apply x4 coop targets BEFORE load_run() calls set_target().
+    coop_apply_coop_targets();
+
+    global.coop.gameover_broadcasted = false;
+    global.coop.pending_gameover = false;
+    global.coop.my_scoring = false;
+    global.coop.peer_scoring = false;
+    global.coop.peer_scoring_since = 0;
+    global.coop.my_roll_queued = false;
+    global.coop.peer_roll_committed = false;
+    global.coop.peer_committed_dice = [];
+    global.coop.my_shop_queued = false;
+    global.coop.peer_shop_ready_gate = false;
+    global.coop.my_board_pick = undefined;
+    global.coop.peer_board_pick = undefined;
+    global.coop.board_applied = false;
+    global.coop.my_map_vote = "";
+    global.coop.peer_map_vote = "";
+    global.coop.map_vote_resolved = false;
+    global.coop.map_vote_winner = "";
+    global.coop.pending_peer_rolls = undefined;
+
+    // Stash payload on global.coop so transition closure can access it cleanly.
+    global.coop._resume_payload = _save_data;
+    global.coop._resume_sync = _sync_override;
+
+    var _inst = instance_create_layer(0, 0, "transition", obj_transition);
+    _inst.func = function()
+    {
+        coop_log("coop_resume_run: transition func loading coop save");
+        if (instance_exists(obj_dice))
+            instance_destroy(obj_dice);
+        instance_create_layer(0, 0, "controllers", obj_deckctrl);
+
+        var _prof_idx = obj_settings.profile - 1;
+        var _orig_solo = obj_settings.retrieved_run[_prof_idx];
+        obj_settings.retrieved_run[_prof_idx] = global.coop._resume_payload;
+        load_run();
+        obj_settings.retrieved_run[_prof_idx] = _orig_solo;
+
+        if (global.coop._resume_sync != undefined)
+            coop_apply_live_sync(global.coop._resume_sync);
+        else
+        {
+            coop_rebase();
+            if (instance_exists(obj_deckctrl))
+                global.coop.last_sent_rolls = obj_deckctrl.rolls;
+        }
+        global.coop._resume_payload = undefined;
+        global.coop._resume_sync = undefined;
+        choose_music();
+        coop_show_toast("合作存档已读取！", 200);
+    };
+}
+
+// Host initiates resuming the matched coop save for both players.
+function coop_host_start_resume()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return false;
+    if (global.coop.role != "host") return false;
+    if (!coop_can_resume_save()) return false;
+    var _save = coop_load_saved_run();
+    if (_save == undefined) return false;
+    var _sync = coop_build_live_sync(_save);
+    _sync.type = "RUN_RESUME";
+    coop_send(_sync);
+    coop_resume_run(_save, undefined);
+    return true;
+}
+
+// Handle unexpected peer disconnect (socket close or heartbeat timeout).
+// During an active co-op run, preserve the run + auto-save and wait/auto-reconnect!
+function coop_handle_peer_disconnect(_reason)
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    coop_log("handle_peer_disconnect: reason=" + string(_reason) + " state=" + global.coop.state + " in_run=" + string(global.coop.is_coop_run));
+
+    if (global.coop.is_coop_run && global.coop.state == "in_run")
+    {
+        coop_save_current_run();
+        if (global.coop.socket >= 0)
+        {
+            network_destroy(global.coop.socket);
+            global.coop.socket = -1;
+        }
+        global.coop.rx_filled = 0;
+        global.coop.peer_present = false;
+        global.coop.peer_disconnected = true;
+        global.coop.peer_scoring = false;
+        global.coop.peer_scoring_since = 0;
+
+        if (global.coop.role == "host" && global.coop.net_mode == "direct")
+        {
+            // Keep server_socket + UDP beacon alive so Guest can seamlessly reconnect.
+            if (global.coop.server_socket < 0)
+                global.coop.server_socket = network_create_server_raw(network_socket_tcp, coop_relay_port(), 2);
+            if (global.coop.udp_beacon_socket < 0)
+                global.coop.udp_beacon_socket = network_create_socket(network_socket_udp);
+            global.coop.beacon_timer = 0;
+        }
+        else if (global.coop.role == "guest" && global.coop.net_mode == "direct")
+        {
+            global.coop.reconnect_timer = 120; // auto-retry every 2s
+        }
+        return;
+    }
+
+    // Lobby disconnect handling.
+    if (global.coop.net_mode == "direct" && global.coop.role == "host" && global.coop.state == "paired" && !global.coop.is_coop_run)
+    {
+        if (global.coop.socket >= 0)
+        {
+            network_destroy(global.coop.socket);
+            global.coop.socket = -1;
+        }
+        global.coop.rx_filled = 0;
+        global.coop.peer_present = false;
+        global.coop.peer_char_ide = "";
+        global.coop.peer_ready = false;
+        global.coop.my_ready = false;
+        global.coop.peer_save_meta = undefined;
+        global.coop.state = "paired_wait";
+        global.coop.last_error = "队友已断开，等待重新加入";
+    }
+    else
+    {
+        coop_disconnect();
+        global.coop.last_error = (_reason != "") ? _reason : "连接已断开";
+    }
+}
+
+// Called from back_to_menu() right after obj_runctrl.total_score = BigZero().
+// Cleanly notifies peer, closes sockets, restores solo 1x targets, and refreshes save meta.
+function coop_on_back_to_menu()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (global.coop.is_coop_run)
+    {
+        coop_rebase();
+        if (global.coop.socket >= 0 && !global.coop.peer_disconnected)
+            coop_send({ type: "PEER_EXIT_MENU" });
+        coop_disconnect();
+        // Restore 1x solo targets so subsequent single-player runs aren't stuck at 4x!
+        coop_apply_coop_targets();
+        coop_refresh_local_save_meta();
+    }
 }

@@ -70,7 +70,15 @@ if (mode_view == "choose")
     draw_roundrect(_go_x - (_go_w / 2), _go_y - (_go_h / 2), _go_x + (_go_w / 2), _go_y + (_go_h / 2), false);
     coop_draw_cjk(_go_x, _go_y, "手动直连", c_white, 1.0);
 
-    coop_draw_cjk(_cx, _cy + 140, "两台手机连同一热点: 一人点创建，另一人点加入即可", c_ltgray, 0.82);
+    if (is_struct(global.coop.local_save_meta))
+    {
+        var _lm = global.coop.local_save_meta;
+        coop_draw_cjk(_cx, _cy + 140, "有未完合作存档 (第" + string(_lm.flor) + "层 第" + string(_lm.level) + "关) 配对后可继续", c_lime, 0.82);
+    }
+    else
+    {
+        coop_draw_cjk(_cx, _cy + 140, "两台手机连同一热点: 一人点创建，另一人点加入即可", c_ltgray, 0.82);
+    }
 }
 else if (mode_view == "browse")
 {
@@ -91,10 +99,18 @@ else if (mode_view == "browse")
         for (var i = 0; i < _shown; i++)
         {
             var _ry = _row_y + i * _row_h;
-            var _col = (lobby_row_hover == i) ? merge_color(c_purple, c_white, 0.4) : merge_color(c_gray, c_black, 0.3);
+            var _is_rejoin = variable_struct_exists(_hosts[i], "in_run") && _hosts[i].in_run;
+            var _col;
+            if (lobby_row_hover == i)
+                _col = _is_rejoin ? merge_color(c_lime, c_white, 0.3) : merge_color(c_purple, c_white, 0.4);
+            else
+                _col = _is_rejoin ? merge_color(c_green, c_dkgray, 0.35) : merge_color(c_gray, c_black, 0.3);
             draw_set_color(_col);
             draw_roundrect(_row_x, _ry, _row_x + _row_w, _ry + _row_h - 4, false);
-            coop_draw_cjk(_cx, _ry + 15, "房主 " + _hosts[i].ip + "  (点击加入)", c_white, 0.95);
+            var _row_txt = _is_rejoin
+                ? ("房主 " + _hosts[i].ip + " [对局中 第" + string(_hosts[i].flor) + "层 - 点击重连]")
+                : ("房主 " + _hosts[i].ip + "  (点击加入)");
+            coop_draw_cjk(_cx, _ry + 15, _row_txt, _is_rejoin ? c_yellow : c_white, 0.9);
         }
     }
     var _back_x = _cx - 105; var _back_w = 150; var _back_h = 40; var _back_y = _cy + 130;
@@ -126,17 +142,38 @@ else if (mode_view == "create_wait" || mode_view == "paired_wait")
 }
 else if (mode_view == "paired")
 {
-    coop_draw_cjk(_cx - 115, _py1 + 100, "你", c_lime, 1.05);
-    coop_draw_cjk(_cx - 115, _py1 + 128, coop_char_cn_name(global.coop.my_char_ide), global.coop.my_char_ide == "" ? c_gray : c_white, 1.05);
+    var _can_resume = coop_can_resume_save();
+    coop_draw_cjk(_cx - 115, _py1 + 95, "你", c_lime, 1.0);
+    coop_draw_cjk(_cx - 115, _py1 + 120, coop_char_cn_name(global.coop.my_char_ide), global.coop.my_char_ide == "" ? c_gray : c_white, 1.0);
 
-    coop_draw_cjk(_cx + 115, _py1 + 100, "队友", c_aqua, 1.05);
-    coop_draw_cjk(_cx + 115, _py1 + 128, coop_char_cn_name(global.coop.peer_char_ide), global.coop.peer_char_ide == "" ? c_gray : c_white, 1.05);
+    coop_draw_cjk(_cx + 115, _py1 + 95, "队友", c_aqua, 1.0);
+    coop_draw_cjk(_cx + 115, _py1 + 120, coop_char_cn_name(global.coop.peer_char_ide), global.coop.peer_char_ide == "" ? c_gray : c_white, 1.0);
+
+    if (_can_resume)
+    {
+        var _sm = global.coop.local_save_meta;
+        var _res_w = 340;
+        var _res_h = 40;
+        var _res_y = _cy - 20;
+        if (global.coop.role == "host")
+        {
+            draw_set_color(button_hover == 30 ? merge_color(c_lime, c_white, 0.3) : merge_color(c_green, c_dkgray, 0.3));
+            draw_roundrect(_cx - (_res_w / 2), _res_y - (_res_h / 2), _cx + (_res_w / 2), _res_y + (_res_h / 2), false);
+            coop_draw_cjk(_cx, _res_y, "继续上次合作 (第" + string(_sm.flor) + "层 第" + string(_sm.level) + "关)", c_yellow, 1.0);
+        }
+        else
+        {
+            draw_set_color(merge_color(c_green, c_black, 0.55));
+            draw_roundrect(_cx - (_res_w / 2), _res_y - (_res_h / 2), _cx + (_res_w / 2), _res_y + (_res_h / 2), false);
+            coop_draw_cjk(_cx, _res_y, "双方存档 (第" + string(_sm.flor) + "层 第" + string(_sm.level) + "关) 等待房主继续", c_lime, 0.88);
+        }
+    }
 
     // Pick character button.
     var _pick_w = 280;
-    var _pick_h = 52;
-    var _pick_y = _cy - 15;
-    var _pick_label = global.coop.my_char_ide == "" ? "选择角色" : "更换角色";
+    var _pick_h = _can_resume ? 42 : 52;
+    var _pick_y = _can_resume ? (_cy + 30) : (_cy - 15);
+    var _pick_label = global.coop.my_char_ide == "" ? (_can_resume ? "或选角色开新局" : "选择角色") : "更换角色";
     var _pick_col;
     if (global.coop.my_ready)
         _pick_col = c_dkgray;
@@ -146,12 +183,12 @@ else if (mode_view == "paired")
         _pick_col = c_gray;
     draw_set_color(_pick_col);
     draw_roundrect(_cx - (_pick_w / 2), _pick_y - (_pick_h / 2), _cx + (_pick_w / 2), _pick_y + (_pick_h / 2), false);
-    coop_draw_cjk(_cx, _pick_y, _pick_label, c_white, 1.15);
+    coop_draw_cjk(_cx, _pick_y, _pick_label, c_white, _can_resume ? 1.05 : 1.15);
 
     // READY button.
     var _ready_w = 240;
-    var _ready_h = 50;
-    var _ready_y = _cy + 80;
+    var _ready_h = _can_resume ? 44 : 50;
+    var _ready_y = _can_resume ? (_cy + 84) : (_cy + 80);
     var _ready_col;
     if (global.coop.my_char_ide == "")
         _ready_col = c_dkgray;
@@ -163,9 +200,9 @@ else if (mode_view == "paired")
         _ready_col = c_gray;
     draw_set_color(_ready_col);
     draw_roundrect(_cx - (_ready_w / 2), _ready_y - (_ready_h / 2), _cx + (_ready_w / 2), _ready_y + (_ready_h / 2), false);
-    coop_draw_cjk(_cx, _ready_y, global.coop.my_ready ? "已准备 (点击取消)" : "准备就绪", c_white, 1.1);
+    coop_draw_cjk(_cx, _ready_y, global.coop.my_ready ? "已准备 (点击取消)" : "准备就绪", c_white, _can_resume ? 1.05 : 1.1);
 
-    coop_draw_cjk(_cx, _ready_y + 42, global.coop.peer_ready ? "队友已准备" : "等待队友准备...", global.coop.peer_ready ? c_lime : c_ltgray, 0.95);
+    coop_draw_cjk(_cx, _ready_y + (_can_resume ? 38 : 42), global.coop.peer_ready ? "队友已准备" : "等待队友准备...", global.coop.peer_ready ? c_lime : c_ltgray, 0.92);
 }
 
 draw_set_halign(fa_left);

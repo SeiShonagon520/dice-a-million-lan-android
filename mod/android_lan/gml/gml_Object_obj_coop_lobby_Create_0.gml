@@ -17,4 +17,5 @@ ip_prompt_id = -1;
 if (!instance_exists(obj_netctrl))
     instance_create_layer(0, 0, "controllers", obj_netctrl);
 
+coop_refresh_local_save_meta();
 keyboard_string = "";

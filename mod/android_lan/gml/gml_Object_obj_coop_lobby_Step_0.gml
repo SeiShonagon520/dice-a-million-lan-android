@@ -175,10 +175,32 @@ else if (mode_view == "create_wait" || mode_view == "paired_wait")
 }
 else if (mode_view == "paired")
 {
+    var _can_resume = coop_can_resume_save();
+
+    // Resume unfinished coop save button (Host only, when both sides have matching run_id).
+    if (_can_resume && global.coop.role == "host")
+    {
+        var _res_w = 340;
+        var _res_h = 40;
+        var _res_y = _cy - 20;
+        if (point_in_rectangle(_mx, _my, _cx - (_res_w / 2), _res_y - (_res_h / 2), _cx + (_res_w / 2), _res_y + (_res_h / 2)))
+        {
+            button_hover = 30;
+            if (_tap)
+            {
+                coop_log("UI: HOST clicked RESUME COOP SAVE");
+                audio_play_sound(snd_dice_select, 10, false);
+                coop_host_start_resume();
+                if (check_if_mobile()) mouse_time_out();
+                exit;
+            }
+        }
+    }
+
     // Pick character button.
     var _pick_w = 280;
-    var _pick_h = 52;
-    var _pick_y = _cy - 15;
+    var _pick_h = _can_resume ? 42 : 52;
+    var _pick_y = _can_resume ? (_cy + 30) : (_cy - 15);
     if (!global.coop.my_ready
         && point_in_rectangle(_mx, _my, _cx - (_pick_w / 2), _pick_y - (_pick_h / 2), _cx + (_pick_w / 2), _pick_y + (_pick_h / 2)))
     {
@@ -194,8 +216,8 @@ else if (mode_view == "paired")
 
     // READY button.
     var _ready_w = 240;
-    var _ready_h = 50;
-    var _ready_y = _cy + 80;
+    var _ready_h = _can_resume ? 44 : 50;
+    var _ready_y = _can_resume ? (_cy + 84) : (_cy + 80);
     if (point_in_rectangle(_mx, _my, _cx - (_ready_w / 2), _ready_y - (_ready_h / 2), _cx + (_ready_w / 2), _ready_y + (_ready_h / 2)))
     {
         button_hover = 12;
@@ -208,20 +230,23 @@ else if (mode_view == "paired")
     }
 
     // Host: both ready -> RUN_START after a short tick.
-    if (global.coop.role == "host" && global.coop.my_ready && global.coop.peer_ready)
+    if (global.coop.role == "host" && global.coop.my_ready && global.coop.peer_ready
+        && global.coop.my_char_ide != "" && global.coop.peer_char_ide != "")
     {
         if (start_emit_timer == 0)
             start_emit_timer = 30;
         start_emit_timer -= 1;
         if (start_emit_timer <= 0)
         {
+            randomize();
             var _seed = irandom_range(1, 1000000000);
+            var _run_id = string(_seed) + "_" + string(current_time);
             var _host_ide = global.coop.my_char_ide;
             var _guest_ide = global.coop.peer_char_ide;
-            coop_log("host: both ready; emitting RUN_START seed=" + string(_seed) + " host=" + _host_ide + " guest=" + _guest_ide);
-            coop_send_run_start(_seed, _host_ide, _guest_ide, 0);
+            coop_log("host: both ready; emitting RUN_START seed=" + string(_seed) + " run_id=" + _run_id + " host=" + _host_ide + " guest=" + _guest_ide);
+            coop_send_run_start(_seed, _host_ide, _guest_ide, 0, _run_id);
             var _host_char = coop_find_char_by_ide(_host_ide);
-            coop_start_run(_host_char, 0, _seed);
+            coop_start_run(_host_char, 0, _seed, _run_id, _host_ide, _guest_ide);
         }
     }
     else

@@ -177,7 +177,16 @@ void TryReplace(string codeName, string find, string repl)
 
 TryReplace("gml_GlobalScript_scr_save_functions",
     "obj_runctrl.total_score = BigZero();",
-    "obj_runctrl.total_score = BigZero(); if (variable_global_exists(\"coop\") && global.coop != undefined) { global.coop.is_coop_run = false; coop_rebase(); }");
+    "obj_runctrl.total_score = BigZero(); coop_on_back_to_menu();");
+
+// Isolate co-op autosaves into coop_run_<profile>.sav so solo run_<profile>.sav is never overwritten.
+TryReplace("gml_GlobalScript_scr_save_functions",
+    "function save_master(arg0, arg1, arg2)\n{",
+    "function save_master(arg0, arg1, arg2)\n{\n    if (arg2 && variable_global_exists(\"coop\") && global.coop != undefined && global.coop.is_coop_run) { coop_save_current_run(); arg2 = false; if (!arg0 && !arg1) exit; }");
+
+TryReplace("gml_GlobalScript_scr_save_functions",
+    "if (!arg0)\n    {\n        save_data();\n    }",
+    "if (!arg0 && variable_global_exists(\"coop\") && global.coop != undefined && global.coop.is_coop_run) { save_data(); coop_save_current_run(); exit; }\n    if (!arg0)\n    {\n        save_data();\n    }");
 
 // obj_roundend_Create_0 already includes coop_rebase() in gml_Object_obj_roundend_Create_0.gml.
 
@@ -232,6 +241,7 @@ if (variable_global_exists(""coop"") && global.coop != undefined && global.coop.
 {
     coop_gameover_broadcasted_local = true;
     global.coop.gameover_broadcasted = true;
+    coop_delete_saved_run();
     coop_send({ type: ""GAME_OVER"", winmode: (variable_instance_exists(self, ""winmode"") && winmode) });
 }
 ");
@@ -298,4 +308,29 @@ for (int i = Data.Functions.Count - 1; i >= 0; i--)
     }
 }
 Console.WriteLine($"[android_lan] Removed {removedFuncs} Steamworks extension function entries.");
+
+// Step 4: Verify every CJK character used in mod\android_lan\gml\ exists in fnt_cjk.
+var cjkFont = Data.Fonts.ByName("fnt_cjk");
+if (cjkFont != null)
+{
+    var glyphSet = new HashSet<ushort>();
+    foreach (var g in cjkFont.Glyphs) glyphSet.Add(g.Character);
+    var missing = new HashSet<char>();
+    foreach (string file in files)
+    {
+        string text = File.ReadAllText(file);
+        bool inStr = false;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '"' && (i == 0 || text[i - 1] != '\\')) { inStr = !inStr; continue; }
+            if (inStr && c >= 0x2E80 && !glyphSet.Contains((ushort)c))
+                missing.Add(c);
+        }
+    }
+    if (missing.Count > 0)
+        Console.WriteLine($"[android_lan] WARN: fnt_cjk missing {missing.Count} glyphs: {new string(missing.ToArray())}");
+    else
+        Console.WriteLine("[android_lan] fnt_cjk glyph coverage: 100% OK!");
+}
 Console.WriteLine("[android_lan] Patch complete!");

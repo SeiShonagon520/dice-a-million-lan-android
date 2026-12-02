@@ -1,3 +1,10 @@
+// Close automatically if peer disconnected while modal was open.
+if (!variable_global_exists("coop") || global.coop == undefined || global.coop.state != "paired")
+{
+    instance_destroy();
+    exit;
+}
+
 alpha = min(alpha + 0.1, 1);
 
 // Keep main-menu colliders and other background UI frozen while the modal is open.
