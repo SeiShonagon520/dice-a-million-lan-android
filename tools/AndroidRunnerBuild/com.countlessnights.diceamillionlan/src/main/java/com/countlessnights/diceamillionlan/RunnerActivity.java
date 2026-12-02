@@ -51,9 +51,18 @@ import android.graphics.Insets;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.FileInputStream;
 import java.lang.reflect.Method;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.Enumeration;
 import java.util.Locale;
@@ -137,6 +146,129 @@ public class RunnerActivity extends AppCompatActivity  implements SensorEventLis
  
 	private int maxRefreshRate = 0;
 	private int selectedDisplayModeId = 0;
+
+	private final Handler mLanIpHandler = new Handler(Looper.getMainLooper());
+	private final AtomicBoolean mLanIpRefreshing = new AtomicBoolean(false);
+	private final Runnable mLanIpTicker = new Runnable() {
+		@Override
+		public void run() {
+			if (!mbAppSuspended && !isFinishing()) {
+				refreshLanIpsAsync();
+				mLanIpHandler.postDelayed(this, 4000);
+			}
+		}
+	};
+
+	private static int classifyLanInterface(String name, String ip) {
+		String n = (name == null) ? "" : name.toLowerCase(Locale.US);
+		// Exclude loopback, link-local, cellular, VPN, dummy interfaces.
+		if (ip.startsWith("127.") || ip.startsWith("169.254.")) return -1;
+		if (n.startsWith("lo") || n.startsWith("rmnet") || n.startsWith("ccmni")
+				|| n.startsWith("pdp") || n.startsWith("wwan") || n.startsWith("tun")
+				|| n.startsWith("ppp") || n.startsWith("wg") || n.startsWith("dummy")
+				|| n.startsWith("v4-rmnet") || n.startsWith("clat")) {
+			return -1;
+		}
+		// Priority 0: Dedicated mobile hotspot / AP / tethering interfaces.
+		if (n.startsWith("ap") || n.startsWith("swlan") || n.startsWith("softap")
+				|| n.startsWith("wlan1") || n.startsWith("wlan2") || n.startsWith("rndis")
+				|| n.startsWith("tether") || n.startsWith("uap")) {
+			return 0;
+		}
+		// Priority 1: Wi-Fi / Ethernet LAN interfaces (also used by single-NIC Android hotspots).
+		if (n.startsWith("wlan") || n.startsWith("wifi") || n.startsWith("eth") || n.startsWith("en")) {
+			return 1;
+		}
+		// Priority 2: Other RFC1918 private LAN addresses (e.g. 192.168.x.x / 172.16-31.x.x / 10.x.x.x).
+		if (ip.startsWith("192.168.") || ip.startsWith("10.")) return 2;
+		if (ip.startsWith("172.")) {
+			String[] parts = ip.split("\\.");
+			if (parts.length == 4) {
+				try {
+					int second = Integer.parseInt(parts[1]);
+					if (second >= 16 && second <= 31) return 2;
+				} catch (NumberFormatException ignored) {}
+			}
+		}
+		return -1;
+	}
+
+	public void refreshLanIpsAsync() {
+		if (!mLanIpRefreshing.compareAndSet(false, true)) {
+			return;
+		}
+		final File filesDir = getFilesDir();
+		new Thread(new Runnable() {
+			@Override
+			public void run() {
+				try {
+					final List<String[]> entries = new ArrayList<String[]>();
+					Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+					if (ifaces != null) {
+						while (ifaces.hasMoreElements()) {
+							NetworkInterface nif = ifaces.nextElement();
+							try {
+								if (!nif.isUp() || nif.isLoopback()) continue;
+							} catch (Exception ignored) {
+								continue;
+							}
+							String ifName = nif.getName();
+							List<InterfaceAddress> iaddrs = nif.getInterfaceAddresses();
+							if (iaddrs == null) continue;
+							for (InterfaceAddress ia : iaddrs) {
+								InetAddress addr = ia.getAddress();
+								if (!(addr instanceof Inet4Address)) continue;
+								String ip = addr.getHostAddress();
+								if (ip == null || ip.isEmpty()) continue;
+								int prio = classifyLanInterface(ifName, ip);
+								if (prio < 0) continue;
+								InetAddress bcastAddr = ia.getBroadcast();
+								String bcast = (bcastAddr != null && bcastAddr.getHostAddress() != null)
+										? bcastAddr.getHostAddress() : "";
+								entries.add(new String[] { String.valueOf(prio), ip, bcast, ifName == null ? "" : ifName });
+							}
+						}
+					}
+					Collections.sort(entries, new Comparator<String[]>() {
+						@Override
+						public int compare(String[] a, String[] b) {
+							int c = Integer.compare(Integer.parseInt(a[0]), Integer.parseInt(b[0]));
+							return (c != 0) ? c : a[1].compareTo(b[1]);
+						}
+					});
+					StringBuilder sb = new StringBuilder();
+					for (String[] e : entries) {
+						sb.append(e[1]).append('|').append(e[2]).append('|').append(e[3]).append('\n');
+					}
+					if (filesDir != null) {
+						File tmp = new File(filesDir, "lan_ips.tmp");
+						File dst = new File(filesDir, "lan_ips.txt");
+						FileOutputStream fos = new FileOutputStream(tmp);
+						try {
+							fos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+							fos.flush();
+						} finally {
+							fos.close();
+						}
+						if (!tmp.renameTo(dst)) {
+							FileOutputStream fos2 = new FileOutputStream(dst);
+							try {
+								fos2.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+								fos2.flush();
+							} finally {
+								fos2.close();
+							}
+							tmp.delete();
+						}
+					}
+				} catch (Throwable t) {
+					Log.w("yoyo", "refreshLanIpsAsync failed: " + t);
+				} finally {
+					mLanIpRefreshing.set(false);
+				}
+			}
+		}, "LanIpScanner").start();
+	}
 	
     private DemoGLSurfaceView mGLView;
     private SensorManager mSensorManager;
@@ -769,8 +901,9 @@ public class RunnerActivity extends AppCompatActivity  implements SensorEventLis
 		Log.i("yoyo","[Display Frame Rate] Selected DisplayMode: " + String.valueOf(selectedDisplayModeId));
 		Log.i("yoyo","[Display Frame Rate] Maximum reported refresh rate: " + String.valueOf(maxRefreshRate));
 
-
-
+		refreshLanIpsAsync();
+		mLanIpHandler.removeCallbacks(mLanIpTicker);
+		mLanIpHandler.postDelayed(mLanIpTicker, 4000);
 	}
 
 	public void setupIniFile()
@@ -1070,6 +1203,9 @@ public class RunnerActivity extends AppCompatActivity  implements SensorEventLis
 		
 		setupUiVisibility();
     	setupUiVisibilityDelayed();
+    	if (hasFocus) {
+    		refreshLanIpsAsync();
+    	}
     	
 		
 
@@ -1091,6 +1227,7 @@ public class RunnerActivity extends AppCompatActivity  implements SensorEventLis
 
 		Log.i("yoyo", "onPause");
 		super.onPause();
+		mLanIpHandler.removeCallbacks(mLanIpTicker);
 
 		if(!mbAppSuspended)
 		{
@@ -1166,7 +1303,10 @@ public class RunnerActivity extends AppCompatActivity  implements SensorEventLis
 		// the app is fully visible and should be rendering, so game updating/rendering does not occur here
 		Log.i("yoyo", "onResume");
     	
-    	super.onResume();		
+    	super.onResume();
+		refreshLanIpsAsync();
+		mLanIpHandler.removeCallbacks(mLanIpTicker);
+		mLanIpHandler.postDelayed(mLanIpTicker, 4000);
 
 
 		if(mbAppSuspended)

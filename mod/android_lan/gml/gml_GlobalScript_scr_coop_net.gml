@@ -12,14 +12,42 @@
 
 // UTMT's GMS2 compiler doesn't reliably propagate #macro across imported files, so we
 // expose these as regular functions — guaranteed globally visible at runtime.
+// Parse user input like "192.168.187.1", "192.168.187.1:7777", or Chinese punctuation "192。168。187。1：7777".
+function coop_parse_host_port(_raw, _default_port = 7777)
+{
+    var _s = string_trim(string(_raw));
+    _s = string_replace_all(_s, "。", ".");
+    _s = string_replace_all(_s, "：", ":");
+    _s = string_replace_all(_s, " ", "");
+    var _host = _s;
+    var _port = _default_port;
+    var _colon = string_pos(":", _s);
+    if (_colon > 1)
+    {
+        _host = string_copy(_s, 1, _colon - 1);
+        var _pstr = string_copy(_s, _colon + 1, string_length(_s) - _colon);
+        if (_pstr != "")
+        {
+            try
+            {
+                var _pv = real(_pstr);
+                if (_pv >= 1 && _pv <= 65535)
+                    _port = floor(_pv);
+            }
+            catch (_e) {}
+        }
+    }
+    return { host: _host, port: _port };
+}
+
 function coop_relay_host()
 {
-    if (variable_global_exists("coop_relay_host_cache") && is_string(global.coop_relay_host_cache) && global.coop_relay_host_cache != "")
+    if (variable_global_exists("coop_relay_host_cache") && is_string(global.coop_relay_host_cache))
         return global.coop_relay_host_cache;
     var _cfg = game_save_id + "coop_relay.txt";
     if (!file_exists(_cfg))
         _cfg = working_directory + "coop_relay.txt";
-    var _host = "192.168.1.100";
+    var _host = "";
     if (file_exists(_cfg))
     {
         try
@@ -37,22 +65,92 @@ function coop_relay_host()
 }
 function coop_set_relay_host(_ip)
 {
-    var _clean = string_trim(string(_ip));
-    if (_clean == "") return;
-    global.coop_relay_host_cache = _clean;
+    var _parsed = coop_parse_host_port(_ip, coop_relay_port());
+    if (_parsed.host == "") return;
+    var _saved = (_parsed.port != coop_relay_port())
+        ? (_parsed.host + ":" + string(_parsed.port))
+        : _parsed.host;
+    global.coop_relay_host_cache = _saved;
     try
     {
         var _f = file_text_open_write(game_save_id + "coop_relay.txt");
-        file_text_write_string(_f, _clean);
+        file_text_write_string(_f, _saved);
         file_text_close(_f);
     }
     catch (_e) {}
-    coop_log("relay host updated -> " + _clean);
+    coop_log("relay host updated -> " + _saved);
 }
 function coop_relay_port() { return 7777; }
+function coop_relay_display()
+{
+    var _h = coop_relay_host();
+    if (_h == "") return "点击输入房主 IP";
+    var _p = coop_parse_host_port(_h, coop_relay_port());
+    return _p.host + ":" + string(_p.port);
+}
 function coop_lan_beacon_port() { return 7778; }
 function coop_proto_version() { return 1; }
-function coop_mod_version() { return "0.33.0"; }
+function coop_mod_version() { return "0.34.0"; }
+
+// Read real local hotspot / Wi-Fi IPv4 addresses written by Android RunnerActivity (lan_ips.txt).
+// Format per line: "<ip>|<broadcast>|<iface>" sorted with hotspot AP first, then Wi-Fi/LAN.
+function coop_refresh_local_ips(_force = false)
+{
+    if (!variable_global_exists("coop_local_ips"))
+        global.coop_local_ips = [];
+    if (!variable_global_exists("coop_local_ips_ts"))
+        global.coop_local_ips_ts = -99999;
+    if (!_force && (current_time - global.coop_local_ips_ts) < 2000)
+        return global.coop_local_ips;
+    global.coop_local_ips_ts = current_time;
+
+    var _path = game_save_id + "lan_ips.txt";
+    var _list = [];
+    if (file_exists(_path))
+    {
+        try
+        {
+            var _f = file_text_open_read(_path);
+            while (!file_text_eof(_f))
+            {
+                var _line = string_trim(file_text_readln(_f));
+                if (_line == "") continue;
+                var _p1 = string_pos("|", _line);
+                if (_p1 <= 1)
+                {
+                    array_push(_list, { ip: _line, bcast: "", iface: "" });
+                }
+                else
+                {
+                    var _ip = string_copy(_line, 1, _p1 - 1);
+                    var _rest = string_copy(_line, _p1 + 1, string_length(_line) - _p1);
+                    var _p2 = string_pos("|", _rest);
+                    var _bcast = (_p2 > 0) ? string_copy(_rest, 1, _p2 - 1) : _rest;
+                    var _iface = (_p2 > 0) ? string_copy(_rest, _p2 + 1, string_length(_rest) - _p2) : "";
+                    if (_ip != "")
+                        array_push(_list, { ip: _ip, bcast: _bcast, iface: _iface });
+                }
+            }
+            file_text_close(_f);
+        }
+        catch (_e) {}
+    }
+    global.coop_local_ips = _list;
+    return _list;
+}
+
+function coop_get_local_ips()
+{
+    return coop_refresh_local_ips(false);
+}
+
+function coop_host_address_label()
+{
+    var _ips = coop_get_local_ips();
+    if (array_length(_ips) > 0)
+        return _ips[0].ip + ":" + string(coop_relay_port());
+    return "";
+}
 
 // Fullscreen widescreen adapter: fills the entire Android screen with ZERO black bars
 // and ZERO stretching/distortion by expanding the camera view width (or height) around
@@ -480,6 +578,7 @@ function coop_send(_obj)
 function coop_host_start()
 {
     coop_disconnect();
+    coop_refresh_local_ips(true);
     var _srv = network_create_server_raw(network_socket_tcp, coop_relay_port(), 2);
     if (_srv < 0)
     {
@@ -492,11 +591,12 @@ function coop_host_start()
     global.coop.net_mode = "direct";
     global.coop.mode = "host";
     global.coop.role = "host";
-    global.coop.code = "本机热点";
+    var _addr = coop_host_address_label();
+    global.coop.code = (_addr != "") ? _addr : ("端口:" + string(coop_relay_port()));
     global.coop.state = "paired_wait";
     global.coop.last_error = "";
     global.coop.beacon_timer = 0;
-    coop_log("direct LAN host started on TCP:" + string(coop_relay_port()));
+    coop_log("direct LAN host started on TCP:" + string(coop_relay_port()) + " addr=" + global.coop.code);
     return true;
 }
 
@@ -510,11 +610,14 @@ function coop_send_lan_beacon()
     if (global.coop.udp_beacon_socket < 0) return;
     try
     {
+        var _ips = coop_get_local_ips();
+        var _primary_ip = (array_length(_ips) > 0) ? _ips[0].ip : "";
         var _payload = {
             type: "DICE_LAN_BEACON",
             proto: coop_proto_version(),
             "mod": coop_mod_version(),
             port: coop_relay_port(),
+            host_ip: _primary_ip,
             in_run: _waiting_rejoin,
             run_id: _waiting_rejoin ? global.coop.run_id : "",
             flor: (_waiting_rejoin && instance_exists(obj_runctrl)) ? obj_runctrl.flor : 0,
@@ -524,7 +627,18 @@ function coop_send_lan_beacon()
         var _buf = buffer_create(1, buffer_grow, 1);
         buffer_write(_buf, buffer_text, _json);
         var _sz = buffer_tell(_buf);
+        // 1. Standard global broadcast (255.255.255.255).
         network_send_broadcast(global.coop.udp_beacon_socket, coop_lan_beacon_port(), _buf, _sz);
+        // 2. Subnet-directed broadcasts (e.g. 192.168.x.255) so Android hotspots with mobile data enabled
+        //    always forward discovery beacons onto the hotspot AP interface instead of cellular.
+        for (var _i = 0; _i < array_length(_ips); _i++)
+        {
+            var _bc = _ips[_i].bcast;
+            if (_bc != "" && _bc != "255.255.255.255")
+            {
+                try { network_send_udp_raw(global.coop.udp_beacon_socket, _bc, coop_lan_beacon_port(), _buf, _sz); } catch (_eb) {}
+            }
+        }
         buffer_delete(_buf);
     }
     catch (_e) {}
@@ -534,6 +648,7 @@ function coop_send_lan_beacon()
 function coop_lan_browse_start()
 {
     coop_disconnect();
+    coop_refresh_local_ips(true);
     global.coop.net_mode = "direct";
     global.coop.mode = "browse";
     global.coop.state = "browsing";
@@ -541,19 +656,24 @@ function coop_lan_browse_start()
     global.coop.last_error = "";
     var _udp = network_create_server_raw(network_socket_udp, coop_lan_beacon_port(), 8);
     global.coop.udp_listen_socket = _udp;
+    if (_udp < 0)
+        global.coop.last_error = "自动查找失败，可直接点右下角输入 IP 直连";
     coop_log("direct LAN browse started, udp_listen=" + string(_udp));
 }
 
-// Direct LAN P2P: Guest connects directly to Host's TCP server (ip:7777).
+// Direct LAN P2P: Guest connects directly to Host's TCP server (ip:port).
+// Returns true if connection attempt started, false if input was invalid.
 function coop_connect_direct(_ip, _port)
 {
-    var _clean = string_trim(string(_ip));
+    var _parsed = coop_parse_host_port(_ip, _port);
+    var _clean = _parsed.host;
+    var _use_port = _parsed.port;
     if (_clean == "")
     {
-        global.coop.last_error = "请先输入房主 IP";
-        return;
+        global.coop.last_error = "请先点击上方输入房主显示的 IP:端口";
+        return false;
     }
-    coop_set_relay_host(_clean);
+    coop_set_relay_host(_clean + ":" + string(_use_port));
     if (global.coop.udp_listen_socket >= 0)
     {
         network_destroy(global.coop.udp_listen_socket);
@@ -568,14 +688,15 @@ function coop_connect_direct(_ip, _port)
     global.coop.net_mode = "direct";
     global.coop.mode = "direct";
     global.coop.role = "guest";
-    global.coop.code = _clean;
+    global.coop.code = _clean + ":" + string(_use_port);
     global.coop.state = "connecting";
     global.coop.connect_started_at = current_time;
     global.coop.last_error = "";
     global.coop.socket = network_create_socket(network_socket_tcp);
-    var _rc = network_connect_raw_async(global.coop.socket, _clean, _port);
+    var _rc = network_connect_raw_async(global.coop.socket, _clean, _use_port);
     global.coop.connect_async_id = _rc;
-    coop_log("direct connect start -> " + _clean + ":" + string(_port) + " sock=" + string(global.coop.socket));
+    coop_log("direct connect start -> " + _clean + ":" + string(_use_port) + " sock=" + string(global.coop.socket));
+    return true;
 }
 
 // Mid-run silent auto-reconnect for Guest: keeps is_coop_run & state="in_run" intact.
@@ -584,8 +705,9 @@ function coop_reconnect_direct_in_run()
     if (!variable_global_exists("coop") || global.coop == undefined) return;
     if (!global.coop.is_coop_run || global.coop.role != "guest") return;
     if (!global.coop.peer_disconnected) return;
-    var _ip = (global.coop.code != "") ? global.coop.code : coop_relay_host();
-    if (_ip == "") return;
+    var _raw = (global.coop.code != "") ? global.coop.code : coop_relay_host();
+    var _parsed = coop_parse_host_port(_raw, coop_relay_port());
+    if (_parsed.host == "") return;
     if (global.coop.socket >= 0)
     {
         network_destroy(global.coop.socket);
@@ -594,9 +716,9 @@ function coop_reconnect_direct_in_run()
     global.coop.rx_filled = 0;
     global.coop.connect_started_at = current_time;
     global.coop.socket = network_create_socket(network_socket_tcp);
-    var _rc = network_connect_raw_async(global.coop.socket, _ip, coop_relay_port());
+    var _rc = network_connect_raw_async(global.coop.socket, _parsed.host, _parsed.port);
     global.coop.connect_async_id = _rc;
-    coop_log("in_run auto-reconnect -> " + _ip + ":" + string(coop_relay_port()) + " sock=" + string(global.coop.socket));
+    coop_log("in_run auto-reconnect -> " + _parsed.host + ":" + string(_parsed.port) + " sock=" + string(global.coop.socket));
 }
 
 function coop_connect(_mode, _code)
@@ -668,6 +790,12 @@ function coop_disconnect()
     global.coop.pending_run = undefined;
     global.coop.pending_resume = undefined;
     global.coop.pending_live_sync = undefined;
+    global.coop.pending_unlocks = [];
+    global.coop.pending_collects = [];
+    global.coop._applying_remote_unlock = false;
+    global.coop._applying_remote_collect = false;
+    global.coop._send_rejoin_loaded_after_resume = false;
+    global.coop.last_autosave_key = "";
     global.coop.my_scoring = false;
     global.coop.peer_scoring = false;
     global.coop.peer_scoring_since = 0;
@@ -1372,6 +1500,10 @@ function coop_inject_peer_dice()
         // peer dice vanish with the native game animation and NEVER end up
         // in my global.deck via the discards→replenish_deck path.
         _inst.exhaust = true;
+        // Co-op collection discovery: rolling peer's dice also discovers those dice & enchants locally.
+        coop_mark_local_collected("dice", _die.ide, true);
+        if (_ei != "none")
+            coop_mark_local_collected(_et, _ei, true);
         _count++;
         // Game's Step will pick up this instance in state_rolling, run
         // rolling_setup, push into selected_dice, motion_set → all native.
@@ -1641,7 +1773,11 @@ function coop_save_current_run()
         coop_delete_saved_run();
         return false;
     }
-    if (instance_exists(obj_introreward) || instance_exists(obj_shop_hollowoffer))
+    if (instance_exists(obj_introreward) || instance_exists(obj_shop_hollowoffer) || instance_exists(obj_transition))
+        return false;
+    if (obj_shop.state == obj_shop.state_map && !instance_exists(obj_map))
+        return false;
+    if (obj_shop.state == obj_shop.state_booster && !instance_exists(obj_roundreward))
         return false;
     if (!check_if_run_can_be_saved())
         return false;
@@ -1683,11 +1819,15 @@ function coop_save_current_run()
     try
     {
         var _json = json_stringify(_snap);
+        if (!is_string(_json) || string_length(_json) < 10)
+            return false;
         var _buf = buffer_create(1, buffer_grow, 1);
         buffer_write(_buf, buffer_text, _json);
         var _sz = buffer_tell(_buf);
         var _comp = buffer_compress(_buf, 0, _sz);
         buffer_delete(_buf);
+        if (_comp < 0)
+            return false;
         buffer_save(_comp, coop_save_path());
         buffer_delete(_comp);
         global.coop.local_save_meta = _meta;
@@ -1713,9 +1853,20 @@ function coop_load_saved_run()
         var _dec = buffer_decompress(_raw);
         buffer_delete(_raw);
         if (_dec < 0) return undefined;
-        buffer_seek(_dec, buffer_seek_start, 0);
-        var _str = buffer_read(_dec, buffer_text);
+        var _dsz = buffer_get_size(_dec);
+        if (_dsz <= 0)
+        {
+            buffer_delete(_dec);
+            return undefined;
+        }
+        // Copy into a NUL-terminated fixed buffer so buffer_read(..., buffer_text) never reads garbage.
+        var _tmp = buffer_create(_dsz + 1, buffer_fixed, 1);
+        buffer_copy(_dec, 0, _dsz, _tmp, 0);
+        buffer_poke(_tmp, _dsz, buffer_u8, 0);
         buffer_delete(_dec);
+        buffer_seek(_tmp, buffer_seek_start, 0);
+        var _str = buffer_read(_tmp, buffer_text);
+        buffer_delete(_tmp);
         var _data = json_parse(_str);
         if (!is_struct(_data) || !check_if_run_is_valid(_data) || !variable_struct_exists(_data, "coop_meta"))
             return undefined;
@@ -1877,6 +2028,11 @@ function coop_resume_run(_save_data, _sync_override = undefined)
         coop_log("coop_resume_run ABORT: invalid save data");
         return;
     }
+    if (instance_exists(obj_transition))
+    {
+        coop_log("coop_resume_run skipped: transition already active");
+        return;
+    }
     var _meta = _save_data.coop_meta;
     coop_log("coop_resume_run: id=" + string(_meta.run_id) + " F" + string(_meta.flor) + " L" + string(_meta.level));
 
@@ -1894,6 +2050,7 @@ function coop_resume_run(_save_data, _sync_override = undefined)
     global.coop.reconnect_timer = 0;
     global.coop.last_rx_time = current_time;
     global.coop.ping_timer = 180;
+    global.coop.last_autosave_key = "";
 
     // Apply x4 coop targets BEFORE load_run() calls set_target().
     coop_apply_coop_targets();
@@ -1945,9 +2102,262 @@ function coop_resume_run(_save_data, _sync_override = undefined)
         }
         global.coop._resume_payload = undefined;
         global.coop._resume_sync = undefined;
+        // If this resume was a mid-run rejoin after Guest restarted app, notify Host NOW
+        // (after load_run finished and barriers were cleared) so Host sends fresh live sync + barriers.
+        if (global.coop._send_rejoin_loaded_after_resume)
+        {
+            global.coop._send_rejoin_loaded_after_resume = false;
+            coop_send({ type: "REJOIN_LOADED", run_id: global.coop.run_id });
+        }
         choose_music();
         coop_show_toast("合作存档已读取！", 200);
     };
+}
+
+// Periodic checkpoint autosave during active co-op run so even a Round-1 crash has a valid save.
+function coop_maybe_autosave()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run || global.coop.state != "in_run") return;
+    if (!instance_exists(obj_runctrl) || !instance_exists(obj_deckctrl) || !instance_exists(obj_shop)) return;
+    if (instance_exists(obj_gameover) || instance_exists(obj_transition)) return;
+
+    var _clean_battle = (obj_shop.state == obj_shop.state_sleep
+        && obj_deckctrl.state == obj_deckctrl.state_menu
+        && obj_deckctrl.hand_setup
+        && obj_deckctrl.rolls > 0);
+    var _clean_shop = (obj_shop.state == obj_shop.state_shop && !obj_shop.opening);
+    var _clean_booster = (obj_shop.state == obj_shop.state_booster && instance_exists(obj_roundreward));
+    var _clean_map = (obj_shop.state == obj_shop.state_map && instance_exists(obj_map));
+    if (!_clean_battle && !_clean_shop && !_clean_booster && !_clean_map) return;
+
+    var _key = string(obj_runctrl.flor) + ":" + string(obj_runctrl.level)
+        + ":" + string(obj_shop.state) + ":" + string(obj_deckctrl.rolls);
+    if (_key == global.coop.last_autosave_key) return;
+    if (coop_save_current_run())
+        global.coop.last_autosave_key = _key;
+}
+
+// ============================================================================
+// Mutual Achievement & Collection Unlock Sync (Co-op Shared Progression)
+// ============================================================================
+
+function coop_broadcast_unlock(_utype, _ide)
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run) return;
+    if (global.coop._applying_remote_unlock) return;
+    if (global.coop.socket < 0 || global.coop.peer_disconnected) return;
+    coop_send({
+        type: "COOP_UNLOCK",
+        utype: string(_utype),
+        ide: string(_ide)
+    });
+}
+
+function coop_apply_remote_unlock(_utype, _ide)
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (_ide == "" || _utype == "") return;
+    try
+    {
+        var _elem = undefined;
+        var _need = false;
+        if (_utype == "dice")
+        {
+            _elem = get_dice(_ide);
+            if (is_struct(_elem) && variable_struct_exists(_elem, "status") && _elem.status == "locked")
+                _need = true;
+        }
+        else if (_utype == "ring")
+        {
+            _elem = get_ring(_ide);
+            if (is_struct(_elem) && variable_struct_exists(_elem, "status") && _elem.status == "locked")
+                _need = true;
+        }
+        else if (_utype == "card")
+        {
+            _elem = get_card(_ide);
+            if (is_struct(_elem) && variable_struct_exists(_elem, "status") && _elem.status == "locked")
+                _need = true;
+        }
+        else if (_utype == "char")
+        {
+            _elem = get_char(_ide);
+            if (is_struct(_elem) && variable_struct_exists(_elem, "status_lock") && _elem.status_lock == "locked")
+                _need = true;
+        }
+        else if (_utype == "challenge")
+        {
+            _elem = get_challenge(_ide);
+            if (is_struct(_elem) && variable_struct_exists(_elem, "status") && _elem.status == 0)
+                _need = true;
+        }
+        if (_need && _elem != undefined)
+        {
+            global.coop._applying_remote_unlock = true;
+            try
+            {
+                unlock(_elem, _utype, false, false);
+                if (_utype == "challenge")
+                    _elem.status = 1;
+                coop_log("remote unlock applied: " + _utype + "/" + _ide);
+            }
+            catch (_e2)
+            {
+                coop_log("remote unlock error: " + string(_e2));
+            }
+            global.coop._applying_remote_unlock = false;
+        }
+    }
+    catch (_e)
+    {
+        global.coop._applying_remote_unlock = false;
+        coop_log("coop_apply_remote_unlock failed: " + string(_e));
+    }
+}
+
+function coop_broadcast_collect(_ctype, _ide)
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run) return;
+    if (global.coop._applying_remote_collect) return;
+    if (global.coop.socket < 0 || global.coop.peer_disconnected) return;
+    coop_send({
+        type: "COOP_COLLECT",
+        ctype: string(_ctype),
+        ide: string(_ide)
+    });
+}
+
+function coop_mark_local_collected(_ctype, _ide, _from_remote = false)
+{
+    if (_ide == "" || _ide == "none") return false;
+    var _changed = false;
+    try
+    {
+        if (_ctype == "dice" && variable_global_exists("dicelist"))
+        {
+            for (var i = 0; i < array_length(global.dicelist); i++)
+            {
+                if (global.dicelist[i].ide == _ide)
+                {
+                    if (variable_struct_exists(global.dicelist[i], "status") && global.dicelist[i].status == "unseen")
+                    {
+                        global.dicelist[i].status = "new";
+                        _changed = true;
+                    }
+                    break;
+                }
+            }
+        }
+        else if (_ctype == "ring" && variable_global_exists("ringlist"))
+        {
+            for (var i = 0; i < array_length(global.ringlist); i++)
+            {
+                if (global.ringlist[i].ide == _ide)
+                {
+                    if (variable_struct_exists(global.ringlist[i], "status") && global.ringlist[i].status == "unseen")
+                    {
+                        global.ringlist[i].status = "new";
+                        _changed = true;
+                    }
+                    break;
+                }
+            }
+        }
+        else if (_ctype == "card" && variable_global_exists("cardlist"))
+        {
+            for (var i = 0; i < array_length(global.cardlist); i++)
+            {
+                if (global.cardlist[i].ide == _ide)
+                {
+                    if (variable_struct_exists(global.cardlist[i], "status") && global.cardlist[i].status == "unseen")
+                    {
+                        global.cardlist[i].status = "new";
+                        _changed = true;
+                    }
+                    break;
+                }
+            }
+        }
+        else if (_ctype == "enchant" && variable_global_exists("enchantlist"))
+        {
+            for (var i = 0; i < array_length(global.enchantlist); i++)
+            {
+                if (global.enchantlist[i].ide == _ide)
+                {
+                    if (variable_struct_exists(global.enchantlist[i], "status") && global.enchantlist[i].status == "unseen")
+                    {
+                        global.enchantlist[i].status = "new";
+                        _changed = true;
+                    }
+                    break;
+                }
+            }
+        }
+        else if (_ctype == "curse" && variable_global_exists("curselist"))
+        {
+            for (var i = 0; i < array_length(global.curselist); i++)
+            {
+                if (global.curselist[i].ide == _ide)
+                {
+                    if (variable_struct_exists(global.curselist[i], "status") && global.curselist[i].status == "unseen")
+                    {
+                        global.curselist[i].status = "new";
+                        _changed = true;
+                    }
+                    break;
+                }
+            }
+        }
+        else if (_ctype == "boss" && variable_global_exists("bosslist"))
+        {
+            for (var i = 0; i < array_length(global.bosslist); i++)
+            {
+                if (global.bosslist[i].ide == _ide)
+                {
+                    if (variable_struct_exists(global.bosslist[i], "status") && global.bosslist[i].status == "unseen")
+                    {
+                        global.bosslist[i].status = "seen";
+                        _changed = true;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    catch (_e) {}
+
+    if (_changed)
+    {
+        coop_log("collection discovered (" + (_from_remote ? "peer" : "local") + "): " + _ctype + "/" + _ide);
+        try { save_master(false, true, false); } catch (_es) {}
+        if (!_from_remote)
+            coop_broadcast_collect(_ctype, _ide);
+    }
+    return _changed;
+}
+
+function coop_process_pending_unlocks()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (is_array(global.coop.pending_unlocks) && array_length(global.coop.pending_unlocks) > 0)
+    {
+        var _ul = global.coop.pending_unlocks;
+        global.coop.pending_unlocks = [];
+        for (var i = 0; i < array_length(_ul); i++)
+            coop_apply_remote_unlock(_ul[i].utype, _ul[i].ide);
+    }
+    if (is_array(global.coop.pending_collects) && array_length(global.coop.pending_collects) > 0)
+    {
+        var _cl = global.coop.pending_collects;
+        global.coop.pending_collects = [];
+        global.coop._applying_remote_collect = true;
+        for (var i = 0; i < array_length(_cl); i++)
+            coop_mark_local_collected(_cl[i].ctype, _cl[i].ide, true);
+        global.coop._applying_remote_collect = false;
+    }
 }
 
 // Host initiates resuming the matched coop save for both players.

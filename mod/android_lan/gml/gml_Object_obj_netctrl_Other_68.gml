@@ -52,7 +52,7 @@ if (global.coop.udp_listen_socket >= 0 && _sock == global.coop.udp_listen_socket
         var _ubuf = ds_map_find_value(async_load, "buffer");
         var _usz = ds_map_find_value(async_load, "size");
         var _uip = ds_map_exists(async_load, "ip") ? string(ds_map_find_value(async_load, "ip")) : "";
-        if (_usz > 0 && _usz < 1024 && _uip != "")
+        if (_usz > 0 && _usz < 1024)
         {
             try
             {
@@ -65,6 +65,9 @@ if (global.coop.udp_listen_socket >= 0 && _sock == global.coop.udp_listen_socket
                 var _umsg = json_parse(_ustr);
                 if (is_struct(_umsg) && variable_struct_exists(_umsg, "type") && _umsg.type == "DICE_LAN_BEACON")
                 {
+                    if (_uip == "" && variable_struct_exists(_umsg, "host_ip"))
+                        _uip = string(_umsg.host_ip);
+                    if (_uip == "") exit;
                     var _uport = variable_struct_exists(_umsg, "port") ? _umsg.port : coop_relay_port();
                     var _uinrun = variable_struct_exists(_umsg, "in_run") && _umsg.in_run;
                     var _urunid = variable_struct_exists(_umsg, "run_id") ? string(_umsg.run_id) : "";
@@ -304,8 +307,8 @@ switch (_type)
                         && _sv.coop_meta.run_id == _msg.run_id)
                     {
                         coop_log("RUN_SYNC_OFFER matched local coop save -> resuming into live match!");
+                        global.coop._send_rejoin_loaded_after_resume = true;
                         global.coop.pending_resume = { save_data: _sv, sync_override: _msg };
-                        coop_send({ type: "REJOIN_LOADED", run_id: _msg.run_id });
                     }
                     else
                     {
@@ -333,6 +336,7 @@ switch (_type)
                     else
                     {
                         coop_send({ type: "REJOIN_HOST_IN_LOBBY" });
+                        global.coop.last_error = "队友在旧对局中，请让队友先返回主菜单再加入";
                     }
                 }
             }
@@ -348,6 +352,12 @@ switch (_type)
             {
                 global.coop.peer_disconnected = false;
                 global.coop.peer_exited_menu = false;
+                if (global.coop.role == "host" && global.coop.is_coop_run && global.coop.state == "in_run")
+                {
+                    var _ok2 = coop_build_live_sync();
+                    _ok2.type = "REJOIN_OK";
+                    coop_send(_ok2);
+                }
                 coop_resend_active_barriers();
                 coop_show_toast("队友已重回对局！", 200);
             }
@@ -474,6 +484,16 @@ switch (_type)
                 if (_id == "roll") global.coop.peer_roll_ready_gate = true;
                 else if (_id == "shop") global.coop.peer_shop_ready_gate = true;
                 else coop_log("unknown barrier id: " + string(_id));
+            }
+            else if (_t == "COOP_UNLOCK")
+            {
+                if (variable_struct_exists(_msg, "utype") && variable_struct_exists(_msg, "ide"))
+                    array_push(global.coop.pending_unlocks, { utype: string(_msg.utype), ide: string(_msg.ide) });
+            }
+            else if (_t == "COOP_COLLECT")
+            {
+                if (variable_struct_exists(_msg, "ctype") && variable_struct_exists(_msg, "ide"))
+                    array_push(global.coop.pending_collects, { ctype: string(_msg.ctype), ide: string(_msg.ide) });
             }
             else
             {

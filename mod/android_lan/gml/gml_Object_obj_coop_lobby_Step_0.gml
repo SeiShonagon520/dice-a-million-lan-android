@@ -4,7 +4,7 @@ alpha = min(alpha + 0.08, 1);
 global.ui_busy = true;
 
 // Net state -> high-level mode_view transitions.
-if (global.coop.state == "paired_wait" && mode_view != "paired_wait" && mode_view != "paired")
+if (global.coop.state == "paired_wait" && mode_view != "paired_wait")
     mode_view = "paired_wait";
 if (global.coop.state == "paired" && mode_view != "paired")
     mode_view = "paired";
@@ -84,7 +84,7 @@ if (mode_view == "choose")
         if (_tap)
         {
             audio_play_sound(snd_dice_select, 10, false);
-            ip_prompt_id = get_string_async("输入房主手机 IP (同热点/Wi-Fi，如 192.168.43.1):", coop_relay_host());
+            ip_prompt_id = get_string_async("输入房主显示的 IP（可含 :7777）:", coop_relay_host());
             if (check_if_mobile()) mouse_time_out();
         }
     }
@@ -96,8 +96,8 @@ if (mode_view == "choose")
         if (_tap)
         {
             audio_play_sound(snd_dice_select, 10, false);
-            coop_connect_direct(coop_relay_host(), coop_relay_port());
-            mode_view = "create_wait";
+            if (coop_connect_direct(coop_relay_host(), coop_relay_port()))
+                mode_view = "create_wait";
             if (check_if_mobile()) mouse_time_out();
         }
     }
@@ -127,8 +127,14 @@ else if (mode_view == "browse")
         if (_tap)
         {
             audio_play_sound(snd_dice_select, 10, false);
-            coop_connect_direct(coop_relay_host(), coop_relay_port());
-            mode_view = "create_wait";
+            if (coop_relay_host() == "")
+            {
+                ip_prompt_id = get_string_async("输入房主显示的 IP（可含 :7777）:", "");
+            }
+            else if (coop_connect_direct(coop_relay_host(), coop_relay_port()))
+            {
+                mode_view = "create_wait";
+            }
             if (check_if_mobile()) mouse_time_out();
         }
     }
@@ -151,9 +157,10 @@ else if (mode_view == "browse")
                 if (_tap)
                 {
                     audio_play_sound(snd_dice_select, 10, false);
-                    coop_connect_direct(_hosts[i].ip, _hosts[i].port);
-                    mode_view = "create_wait";
+                    if (coop_connect_direct(_hosts[i].ip, _hosts[i].port))
+                        mode_view = "create_wait";
                     if (check_if_mobile()) mouse_time_out();
+                    break;
                 }
             }
         }

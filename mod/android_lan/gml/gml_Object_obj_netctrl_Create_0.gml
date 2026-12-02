@@ -44,6 +44,12 @@ global.coop = {
     pending_run: undefined,
     pending_resume: undefined,
     pending_live_sync: undefined,
+    pending_unlocks: [],
+    pending_collects: [],
+    _applying_remote_unlock: false,
+    _applying_remote_collect: false,
+    _send_rejoin_loaded_after_resume: false,
+    last_autosave_key: "",
     // Isolated coop save metadata (local & peer) for resuming unfinished coop runs.
     local_save_meta: undefined,
     peer_save_meta: undefined,

@@ -63,7 +63,8 @@ if (mode_view == "choose")
     var _ip_x = _cx - 65; var _ip_w = 270; var _ip_h = 44; var _ip_y = _cy + 85;
     draw_set_color(button_hover == 2 ? merge_color(c_purple, c_white, 0.4) : merge_color(c_dkgray, c_gray, 0.3));
     draw_roundrect(_ip_x - (_ip_w / 2), _ip_y - (_ip_h / 2), _ip_x + (_ip_w / 2), _ip_y + (_ip_h / 2), false);
-    coop_draw_cjk(_ip_x, _ip_y, "房主 IP: " + coop_relay_host(), c_yellow, 0.92);
+    var _has_ip = (coop_relay_host() != "");
+    coop_draw_cjk(_ip_x, _ip_y, _has_ip ? ("房主: " + coop_relay_display()) : "点击输入房主 IP:端口", _has_ip ? c_yellow : c_ltgray, 0.9);
 
     var _go_x = _cx + 145; var _go_w = 120; var _go_h = 44; var _go_y = _cy + 85;
     draw_set_color(button_hover == 5 ? merge_color(c_lime, c_white, 0.3) : merge_color(c_green, c_dkgray, 0.35));
@@ -107,10 +108,11 @@ else if (mode_view == "browse")
                 _col = _is_rejoin ? merge_color(c_green, c_dkgray, 0.35) : merge_color(c_gray, c_black, 0.3);
             draw_set_color(_col);
             draw_roundrect(_row_x, _ry, _row_x + _row_w, _ry + _row_h - 4, false);
+            var _host_label = _hosts[i].ip + ":" + string(_hosts[i].port);
             var _row_txt = _is_rejoin
-                ? ("房主 " + _hosts[i].ip + " [对局中 第" + string(_hosts[i].flor) + "层 - 点击重连]")
-                : ("房主 " + _hosts[i].ip + "  (点击加入)");
-            coop_draw_cjk(_cx, _ry + 15, _row_txt, _is_rejoin ? c_yellow : c_white, 0.9);
+                ? ("房主 " + _host_label + " [对局中 第" + string(_hosts[i].flor) + "层 - 重连]")
+                : ("房主 " + _host_label + " (点击加入)");
+            coop_draw_cjk(_cx, _ry + 15, _row_txt, _is_rejoin ? c_yellow : c_white, 0.88);
         }
     }
     var _back_x = _cx - 105; var _back_w = 150; var _back_h = 40; var _back_y = _cy + 130;
@@ -121,15 +123,43 @@ else if (mode_view == "browse")
     var _man_x = _cx + 105; var _man_w = 180; var _man_h = 40; var _man_y = _cy + 130;
     draw_set_color(button_hover == 6 ? merge_color(c_lime, c_white, 0.3) : merge_color(c_green, c_dkgray, 0.35));
     draw_roundrect(_man_x - (_man_w / 2), _man_y - (_man_h / 2), _man_x + (_man_w / 2), _man_y + (_man_h / 2), false);
-    coop_draw_cjk(_man_x, _man_y, "直连 " + coop_relay_host(), c_white, 0.85);
+    coop_draw_cjk(_man_x, _man_y, (coop_relay_host() != "") ? ("直连 " + coop_relay_host()) : "输入房主 IP 直连", c_white, 0.85);
 }
 else if (mode_view == "create_wait" || mode_view == "paired_wait")
 {
     if (global.coop.role == "host")
     {
-        coop_draw_cjk(_cx, _cy - 25, "本机已作为房主开放 (端口 7777)", c_yellow, 1.1);
-        coop_draw_cjk(_cx, _cy + 15, "让好友连接同一热点/Wi-Fi，点「加入房间」自动发现", c_white, 0.9);
-        coop_draw_cjk(_cx, _cy + 48, "或让好友手动输入本机手机的局域 IP 直连", c_ltgray, 0.88);
+        var _local_ips = coop_get_local_ips();
+        var _port_str = string(coop_relay_port());
+        if (array_length(_local_ips) > 0)
+        {
+            var _primary = _local_ips[0].ip + ":" + _port_str;
+            coop_draw_cjk(_cx, _cy - 52, "本机房主 IP 与端口 (发给好友输入即可直连)", c_ltgray, 0.88);
+            // Highlighted address box for easy reading.
+            draw_set_color(merge_color(c_dkgray, c_black, 0.35));
+            draw_roundrect(_cx - 210, _cy - 34, _cx + 210, _cy + 8, false);
+            draw_set_color(merge_color(c_yellow, c_white, 0.2));
+            draw_roundrect(_cx - 210, _cy - 34, _cx + 210, _cy + 8, true);
+            coop_draw_cjk(_cx, _cy - 13, _primary, c_yellow, 1.25);
+
+            if (array_length(_local_ips) > 1)
+            {
+                var _alt = _local_ips[1].ip + ":" + _port_str;
+                coop_draw_cjk(_cx, _cy + 26, "备用 IP: " + _alt, c_aqua, 0.9);
+                coop_draw_cjk(_cx, _cy + 56, "好友连同一热点/Wi-Fi 后点「加入房间」或输入上方 IP", c_white, 0.84);
+            }
+            else
+            {
+                coop_draw_cjk(_cx, _cy + 30, "好友连同一热点/Wi-Fi 后点「加入房间」自动查找", c_white, 0.9);
+                coop_draw_cjk(_cx, _cy + 60, "若未找到，直接让好友输入上方 IP:端口 手动直连", c_ltgray, 0.84);
+            }
+        }
+        else
+        {
+            coop_draw_cjk(_cx, _cy - 28, "本机已开放端口 " + _port_str + "，暂未检测到热点/Wi-Fi IP", c_yellow, 0.95);
+            coop_draw_cjk(_cx, _cy + 12, "请先开启本机手机热点或连接 Wi-Fi（会自动刷新显示）", c_white, 0.86);
+            coop_draw_cjk(_cx, _cy + 46, "也可在手机热点设置中查看本机 IP 并输入端口 " + _port_str, c_ltgray, 0.84);
+        }
     }
     else
     {

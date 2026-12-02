@@ -115,18 +115,18 @@ Captured on MuMu Android 12 (`2400×1080`, 20:9 landscape):
 
 | Mode | Best For | Ports / Requirements | Highlights |
 | :--- | :--- | :--- | :--- |
-| **Hotspot / Wi-Fi Auto-Discovery (Recommended)** | Two phones on the same Wi-Fi or hotspot | TCP `7777` + UDP `7778` | Zero setup; guest discovers host automatically within 1–2s |
-| **Manual IP Direct Connect** | Hotspots that block UDP broadcast | TCP `7777` | Enter host LAN IP (e.g. `192.168.43.1`) and connect directly |
+| **Hotspot / Wi-Fi Auto-Discovery (Recommended)** | Two phones on the same Wi-Fi or hotspot | TCP `7777` + UDP `7778` | Zero setup; subnet-directed UDP beacons discover host in 1–2s |
+| **Manual IP Direct Connect** | Hotspots that block UDP broadcast | TCP `7777` | Host UI displays its live hotspot/LAN `IP:Port` for easy manual entry |
 | **Python TCP Relay** | Cross-subnet, isolated Wi-Fi, or internet play | Run `relay/server.py` (`7777`) | Room codes & lobby listing; see [relay/server.py](relay/server.py) |
 
 ### 4-Step Pairing
 
 1. **Join the same network**: Connect both Android devices to the same Wi-Fi router or one phone's mobile hotspot.
-2. **Host creates a room**: Tap **「双人合作 (Co-op)」→「创建房间 (Create Room)」** to listen on TCP `7777` and broadcast a LAN beacon.
+2. **Host creates a room**: Tap **「双人合作 (Co-op)」→「创建房间 (Create Room)」** to listen on TCP `7777`, broadcast subnet-directed LAN beacons, and display the host's **live hotspot/LAN `IP:7777`** right on screen.
 3. **Guest joins the room**:
    - **Auto-discover**: Tap **「加入房间 (Join Room)」** and select the host once it appears.
-   - **Manual IP**: If UDP broadcast is blocked by your hotspot, tap **「房主 IP (Host IP)」**, enter the host's LAN IP (commonly `192.168.43.1` or `192.168.137.1` on Android hotspots), and tap **「手动直连 (Direct Connect)」**.
-4. **Pick characters & start**: Both players select a hand and toggle **Ready**; the host broadcasts the synchronized seed and launches the run.
+   - **Manual IP**: If UDP broadcast is blocked by your hotspot, tap the address field, enter the exact `IP:Port` displayed on the host screen, and tap **「手动直连 (Direct Connect)」**.
+4. **Pick characters & start**: Both players select a hand and toggle **Ready**; the host broadcasts the synchronized seed and launches the run (achievements and collection unlocks sync mutually during co-op).
 
 > [!TIP]
 > Custom host IPs are persisted automatically to `coop_relay.txt` in app storage so you don't need to retype them. To run the optional PC relay on Windows, launch [relay/start_lan_relay.bat](relay/start_lan_relay.bat).
@@ -252,7 +252,7 @@ DiceAMillion-LAN/
 <details>
 <summary><b>1. Why can't the guest auto-discover the host on my hotspot?</b></summary>
 
-Some mobile ROMs or campus Wi-Fi networks block UDP broadcast packets. On the guest phone, tap **「房主 IP (Host IP)」**, enter the host's LAN IP (often `192.168.43.1` when the host runs the Android hotspot), and tap **「手动直连 (Direct Connect)」**.
+Some mobile ROMs or campus Wi-Fi networks block UDP broadcast packets. When the host taps **「创建房间 (Create Room)」**, the screen displays the device's live `IP:Port`. Enter that exact `IP:Port` on the guest phone and tap **「手动直连 (Direct Connect)」**.
 
 </details>
 

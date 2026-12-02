@@ -1783,19 +1783,35 @@ public class RunnerJNILib {
 	
 	private static WifiManager.MulticastLock multicast_lock = null;
 
-	public static void AcquireMulticastLock() throws Exception {
-		if (multicast_lock == null)
-		{
-			WifiManager wifi_manager = (WifiManager)(ms_context.getApplicationContext().getSystemService(Context.WIFI_SERVICE));
+	public static void AcquireMulticastLock() {
+		try {
+			if (multicast_lock == null && ms_context != null)
+			{
+				WifiManager wifi_manager = (WifiManager)(ms_context.getApplicationContext().getSystemService(Context.WIFI_SERVICE));
+				if (wifi_manager != null)
+				{
+					multicast_lock = wifi_manager.createMulticastLock("RunnerJNILib");
+					multicast_lock.setReferenceCounted(true);
+				}
+			}
 
-			multicast_lock = wifi_manager.createMulticastLock("RunnerJNILib");
-			multicast_lock.setReferenceCounted(true);
+			if (multicast_lock != null)
+			{
+				multicast_lock.acquire();
+			}
+		} catch (Throwable t) {
+			Log.w("yoyo", "AcquireMulticastLock failed (continuing without multicast lock): " + t);
 		}
-
-		multicast_lock.acquire();
 	}
 
-	public static void ReleaseMulticastLock() throws Exception {
-		multicast_lock.release();
+	public static void ReleaseMulticastLock() {
+		try {
+			if (multicast_lock != null && multicast_lock.isHeld())
+			{
+				multicast_lock.release();
+			}
+		} catch (Throwable t) {
+			Log.w("yoyo", "ReleaseMulticastLock failed: " + t);
+		}
 	}
 }

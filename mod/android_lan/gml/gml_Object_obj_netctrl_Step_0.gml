@@ -126,6 +126,12 @@ if (global.coop.pending_live_sync != undefined)
     coop_apply_live_sync(_ls);
 }
 
+// Consume deferred mutual achievement unlocks & collection discoveries on the main thread.
+coop_process_pending_unlocks();
+
+// Periodic checkpoint autosave during active co-op run (guards mid-roll / transition).
+coop_maybe_autosave();
+
 // v0.17: pending_roll_dice queue is no longer used (ROLL_DIE replaced by
 // ROLL_COMMIT which is processed synchronously in coop_receive_roll_commit
 // and spawned inside coop_barrier_passed("roll")).
@@ -219,6 +225,10 @@ if (global.coop.pending_gameover)
         global.coop.pending_gameover = false;
         global.coop.gameover_broadcasted = true;
         coop_delete_saved_run();
+        if (global.coop.pending_gameover_winmode)
+        {
+            try { ach_check_win(); } catch (_ew) {}
+        }
         var _inst = instance_create_layer(683, 384, "hud_over", obj_gameover);
         if (_inst != noone)
             _inst.winmode = global.coop.pending_gameover_winmode;

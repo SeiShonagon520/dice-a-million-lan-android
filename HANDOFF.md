@@ -118,12 +118,13 @@ Copy-Item "D:\game\DiceAMillion-LAN\tools\AndroidRunnerBuild\com.countlessnights
 ## 6. 已验证状态与后续可推进任务
 
 ### 已验证
-- `build_apk.ps1` 一键全流程跑通并经 `apksigner verify --print-certs` 验签通过（`202.44 MB`），`patch_android_lan.csx` 内置 `fnt_cjk` 字库覆盖自动校验（`100% OK`）。
-- MuMu 模拟器（`2400×1080`）实机级验收通过：片头动画、主菜单 `双人联机` 按钮、创建/搜索房间、6×2 选人弹窗、双开联机配对与入局战斗、20:9 无黑边无拉伸全屏、中文 `fnt_cjk` 渲染正常。
-- 已完成双人联机可靠性与存档升级：
-  - **独立联机存档与续玩**：联机进度隔离保存至 `coop_run_<profile>.sav`（不覆盖单人 `run_<profile>.sav`），重新配对后核对 `run_id` 可在大厅一键「继续上次合作」；对局结束自动清理。
-  - **心跳保活与局内断线重连**：3 秒 `PING/PONG` + 12 秒超时检测、8 秒 TCP 连接超时；局内断线自动存盘并保持房主监听/广播 `[对局中]`，支持访客 2.5 秒静默自动重连以及闪退重启后从房间列表重进对局，并自动校准共享池与重发屏障状态。
-  - **返回主菜单状态清理**：`coop_on_back_to_menu()` 通知队友、关闭 Socket 并恢复单人 `1×` 目标分数，避免污染单人模式或再次建房。
+- `build_apk.ps1` 一键全流程跑通并经 `apksigner verify --print-certs` 验签通过（`202.45 MB`，`versionCode=1010009` / `versionName=1.1.9`），`patch_android_lan.csx` 内置 `fnt_cjk` 字库覆盖自动校验（`100% OK`）。
+- 已修复真机点击「加入房间」瞬时闪退：补齐 `AndroidManifest.xml` 中 `CHANGE_WIFI_MULTICAST_STATE` 与 `ACCESS_WIFI_STATE` 权限，并加固 `RunnerJNILib.AcquireMulticastLock/ReleaseMulticastLock` 的异常捕获与空指针保护。
+- 已上线安卓真实热点/局域网 `IP:端口` 自动检测展示（`RunnerActivity.refreshLanIpsAsync()` -> `lan_ips.txt`）+ 子网定向 UDP 广播 + 支持 `IP:端口` 与中文标点容错输入。
+- 已完成双人联机可靠性、存档续玩与成就/图鉴同步升级：
+  - **独立联机存档与安全检查点自动保存**：每回合静默节点自动保存 `coop_run_<profile>.sav`（防覆盖单人存档，避开投掷/过渡窗口，NUL 结尾解压防脏字节），重新配对核对 `run_id` 后在大厅一键「继续上次合作」；对局结束自动清理。
+  - **心跳保活与断线重连防竞态**：3 秒 `PING/PONG` + 12 秒超时检测、8 秒 TCP 连接超时；修复访客重启重连 `REJOIN_LOADED` 提前发送冲掉屏障与大厅访客断线后房主 UI 滞留 `paired` 的边界 Bug。
+  - **联机成就与收藏图鉴互相同步**：挂载 `unlock()` 与骰子/戒指/卡牌/附魔/诅咒发现逻辑（含队友投出骰子），通过 `COOP_UNLOCK` / `COOP_COLLECT` 实时双向同步并在主线程弹窗落盘，通关同步触发 `ach_check_win()`。
 - 公开 GitHub 仓库已推送更新（`https://github.com/SeiShonagon520/dice-a-million-lan-android`），Topics 与中英文 README 已就位。
 
 ### 下一阶段可继续优化 / 测试的事项

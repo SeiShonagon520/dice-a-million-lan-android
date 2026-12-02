@@ -242,6 +242,31 @@ TryReplace("gml_Object_obj_boardmap_Draw_0",
     "obj_runctrl.board_pos += movedice[o].die.faces[movedice[o].image_index].value;",
     "if (!coop_board_pick_or_queue(movedice[o].die.faces[movedice[o].image_index].value, b)) break; obj_runctrl.board_pos += movedice[o].die.faces[movedice[o].image_index].value;");
 
+// Mutual achievement & collection unlock sync during co-op runs.
+TryReplace("gml_GlobalScript_scr_achievement_functions",
+    "    if (!arg2)\n    {\n        save_master(false, true, false);\n    }",
+    "    if (!arg2)\n    {\n        save_master(false, true, false);\n        coop_broadcast_unlock(arg1, _elem_ide);\n    }");
+
+TryReplace("gml_GlobalScript_scr_dice_functions",
+    "ring_take_stat(arg0);",
+    "ring_take_stat(arg0); coop_broadcast_collect(\"ring\", arg0.ide);");
+
+TryReplace("gml_GlobalScript_scr_dice_functions",
+    "dice_take_stat(arg0);",
+    "dice_take_stat(arg0); coop_broadcast_collect(\"dice\", arg0.ide);");
+
+TryReplace("gml_GlobalScript_scr_dice_functions",
+    "global.enchantlist[i].status = \"new\";",
+    "global.enchantlist[i].status = \"new\"; coop_broadcast_collect(\"enchant\", global.enchantlist[i].ide);");
+
+TryReplace("gml_GlobalScript_scr_dice_functions",
+    "global.curselist[i].status = \"new\";",
+    "global.curselist[i].status = \"new\"; coop_broadcast_collect(\"curse\", global.curselist[i].ide);");
+
+TryReplace("gml_GlobalScript_scr_card_functions",
+    "        arg1();\n        for (var i = 0; i < array_length(global.cardlist); i++)",
+    "        arg1();\n        coop_broadcast_collect(\"card\", arg0.ide);\n        for (var i = 0; i < array_length(global.cardlist); i++)");
+
 hookGroup.QueueAppend("gml_Object_obj_gameover_Create_0", "\ncoop_gameover_broadcasted_local = false;\n");
 hookGroup.QueuePrepend("gml_Object_obj_gameover_Step_0", @"
 if (variable_global_exists(""coop"") && global.coop != undefined && global.coop.is_coop_run

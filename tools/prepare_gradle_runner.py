@@ -79,13 +79,15 @@ replacements = {
     '${YYAndroidExtensionIncludes}': '',
     '${YYAndroidMajorVersion}': '1',
     '${YYAndroidMinorVersion}': '1',
-    '${YYAndroidBuildVersion}': '8',
-    '${YYAndroidVersionCode}': '1010008',
+    '${YYAndroidBuildVersion}': '9',
+    '${YYAndroidVersionCode}': '1010009',
     '${YYAndroidInstallLocation}': 'auto',
     '${YYAndroidManifestAttributes}': '',
     '${YYAndroidManifestPermission}': (
         '<uses-permission android:name="android.permission.INTERNET" />\n'
-        '  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
+        '  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n'
+        '  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />\n'
+        '  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />'
     ),
     '${YYAndroidManifestManifestInject}': '',
     '${YYAndroidManifestUsesFeature}': '<uses-feature android:glEsVersion="0x00020000" android:required="true" />',
