@@ -274,6 +274,18 @@ async def run_tests() -> None:
             assert not any(m.get("type") == "SPEND" for m in seen_high)
             assert server.rooms[bot_room_code].bot.snapshot()["mult_count"] >= 1
 
+            # --- Regression: F3 L21 finale cutscene (flor=3, flor_local_level=6, rapid back-to-back empty ROLL_COMMIT) ---
+            await send_msg(hw, {"type": "BARRIER_READY", "id": "shop", "pips": "0", "flor": 3, "level": 21, "flor_local_level": 6, "static_shop": False})
+            sb3, _ = await wait_for_type(hr, "BARRIER_READY")
+            assert sb3["id"] == "shop"
+            # Two rapid back-to-back empty cutscene ROLL_COMMITs must BOTH get empty ROLL_COMMIT replies (never dropped!)
+            await send_msg(hw, {"type": "ROLL_COMMIT", "dice": [], "owner": "host", "flor": 3, "level": 21})
+            rc_c1, _ = await wait_for_type(hr, "ROLL_COMMIT")
+            assert rc_c1["dice"] == [], f"Cutscene empty roll should reply with empty dice, got {rc_c1['dice']}"
+            await send_msg(hw, {"type": "ROLL_COMMIT", "dice": [], "owner": "host", "flor": 3, "level": 21})
+            rc_c2, _ = await wait_for_type(hr, "ROLL_COMMIT")
+            assert rc_c2["dice"] == [], f"Second rapid cutscene roll was dropped or non-empty: {rc_c2['dice']}"
+
             # --- Test 3: Multiplexed HTTP on SAME port (auth, 401/409/400/413) ---
             sc, html_b = await http_req(port, "GET", "/")
             assert sc == 200 and b"<!DOCTYPE html>" in html_b

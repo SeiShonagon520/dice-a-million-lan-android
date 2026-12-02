@@ -459,6 +459,8 @@ class CoopBotSession:
         self._tasks: set[asyncio.Task] = set()
         self._char_pick_task: asyncio.Task | None = None
         self._ready_task: asyncio.Task | None = None
+        self._state_sync_task: asyncio.Task | None = None
+        self._last_roll_commit_ts: float = 0.0
 
     def _record(self, text: str, kind: str = "info") -> None:
         self.events.appendleft(
@@ -1206,17 +1208,21 @@ class CoopBotSession:
 
         if t == "ROLLS":
             if self.in_run:
-                host_r = max(1, _safe_int(msg.get("rolls", self.current_rolls), self.current_rolls))
-                if not self._rolls_advertised:
+                raw_r = _safe_int(msg.get("rolls", self.current_rolls), self.current_rolls)
+                if raw_r <= 0:
+                    # Cutscene / finale / end-of-round 0 rolls: adopt 0 and never inflate!
+                    self.current_rolls = 0
+                    self._rolls_advertised = True
+                elif not self._rolls_advertised:
                     self._rolls_advertised = True
                     await self._send({"type": "ROLLS", "rolls": self.rolls_base})
-                    self.current_rolls = max(1, (self.rolls_base + host_r) // 2)
+                    self.current_rolls = max(1, (self.rolls_base + raw_r) // 2)
                 else:
-                    self.current_rolls = host_r
+                    self.current_rolls = raw_r
             return
 
         if t == "ROLL_COMMIT":
-            if self.in_run and not self._roll_in_flight:
+            if self.in_run:
                 if "flor" in msg:
                     self.flor = max(1, _safe_int(msg["flor"], self.flor))
                 if "level" in msg:
@@ -1225,14 +1231,25 @@ class CoopBotSession:
                 host_dice = msg.get("dice") if isinstance(msg.get("dice"), list) else []
                 host_rings = msg.get("rings") if isinstance(msg.get("rings"), list) else []
                 boss_ide = str(msg.get("boss_ide", ""))
-                self._spawn(self._handle_roll_barrier(host_dice=host_dice, boss_ide=boss_ide, host_rings=host_rings))
+                self._last_roll_commit_ts = time.monotonic()
+                # NEVER drop a host ROLL_COMMIT! Even if previous STATE_SYNC is still sleeping,
+                # respond immediately so fast rolls or cutscenes can never soft-lock.
+                self._spawn(
+                    self._handle_roll_barrier(
+                        host_dice=host_dice,
+                        boss_ide=boss_ide,
+                        host_rings=host_rings,
+                        empty_cutscene=(len(host_dice) == 0),
+                    )
+                )
             return
 
         if t == "BARRIER_READY":
             bid = str(msg.get("id", ""))
             if bid == "roll":
-                if self.in_run and not self._roll_in_flight:
-                    self._spawn(self._handle_roll_barrier(host_dice=[], boss_ide="", host_rings=[]))
+                # Only fallback for legacy clients that don't send ROLL_COMMIT
+                if self.in_run and (time.monotonic() - self._last_roll_commit_ts > 0.5):
+                    self._spawn(self._handle_roll_barrier(host_dice=[], boss_ide="", host_rings=[], empty_cutscene=False))
             elif bid == "shop":
                 if "pips" in msg:
                     self.shared_pips_est = max(0.0, parse_big_num(msg["pips"]))
@@ -1240,8 +1257,9 @@ class CoopBotSession:
                     self.flor = max(1, _safe_int(msg["flor"], self.flor))
                 if "level" in msg:
                     self.level = max(1, _safe_int(msg["level"], self.level))
+                flor_local_level = _safe_int(msg.get("flor_local_level", 0), 0)
                 static_shop = bool(msg.get("static_shop", False))
-                self._spawn(self._handle_shop_barrier(static_shop=static_shop))
+                self._spawn(self._handle_shop_barrier(static_shop=static_shop, flor_local_level=flor_local_level))
             return
 
         if t == "MAP_VOTE":
@@ -1322,17 +1340,44 @@ class CoopBotSession:
         else:
             await self._send({"type": "ROLLS", "rolls": self.current_rolls})
 
+    async def _send_state_sync_tail(self, fast_cutscene: bool = False) -> None:
+        try:
+            await self._sleep(0.10 if fast_cutscene else 0.50)
+            if not self.in_run or self.closed:
+                return
+            await self._send({"type": "STATE_SYNC", "scoring": True})
+            await self._sleep(0.15 if fast_cutscene else 0.85)
+            if not self.in_run or self.closed:
+                return
+            await self._send({"type": "STATE_SYNC", "scoring": False})
+        except asyncio.CancelledError:
+            # Ensure host's peer_scoring flag is never left stuck true if cancelled by next roll
+            if self.in_run and not self.closed:
+                await self._send({"type": "STATE_SYNC", "scoring": False})
+
     async def _handle_roll_barrier(
         self,
         host_dice: list[dict],
         boss_ide: str,
         host_rings: list[str] | None = None,
+        empty_cutscene: bool = False,
     ) -> None:
-        if not self.in_run or self._roll_in_flight:
+        if not self.in_run or self.closed:
             return
-        self._roll_in_flight = True
-        try:
-            await self._sleep(0.30)
+        # Cancel any still-sleeping STATE_SYNC tail from the previous roll so fast rolls never block!
+        if self._state_sync_task is not None and not self._state_sync_task.done():
+            self._state_sync_task.cancel()
+
+        if empty_cutscene:
+            # F3 L21 victory cutscene / scripted empty-dice roll: reply fast with empty dice!
+            await self._sleep(0.05)
+            if not self.in_run or self.closed:
+                return
+            await self._send({"type": "ROLL_COMMIT", "dice": [], "owner": "guest"})
+            await self._send({"type": "BARRIER_READY", "id": "roll"})
+            self._record("配合过场/特殊空投掷，已快速放行", "roll")
+        else:
+            await self._sleep(0.25)
             if not self.in_run or self.closed:
                 return
             dice_payload = self._draw_and_select_dice(host_dice=host_dice, boss_ide=boss_ide, host_rings=host_rings)
@@ -1345,38 +1390,45 @@ class CoopBotSession:
                 en = ENCHANT_CN_NAMES.get(d.get("enchant_ide", "none"), "")
                 parts.append(f"{d['ide']}({en})" if en else d["ide"])
             self._record(f"配合你本轮投出 {len(dice_payload)} 颗：{'、'.join(parts)}", "roll")
-            await self._sleep(0.55)
-            if not self.in_run or self.closed:
-                return
-            await self._send({"type": "STATE_SYNC", "scoring": True})
-            await self._sleep(0.95)
-            if not self.in_run or self.closed:
-                return
-            await self._send({"type": "STATE_SYNC", "scoring": False})
-        finally:
-            self._roll_in_flight = False
 
-    async def _handle_shop_barrier(self, static_shop: bool = False) -> None:
+        # Run STATE_SYNC tail asynchronously without blocking subsequent ROLL_COMMITs!
+        t = asyncio.create_task(self._send_state_sync_tail(fast_cutscene=empty_cutscene))
+        self._state_sync_task = t
+        self._tasks.add(t)
+        t.add_done_callback(self._tasks.discard)
+
+    async def _handle_shop_barrier(self, static_shop: bool = False, flor_local_level: int = 0) -> None:
         if not self.in_run:
             return
         self.rolls_in_round = 0
         await self._sleep(0.30)
         if not self.in_run or self.closed:
             return
-        spent = self._shop_decide_and_buy(static_shop=static_shop)
-        # Rebuild draw pile AFTER shop changes so newly bought dice enter immediately & pruned dice are gone
-        self._refill_draw_pile()
-        if spent > 0:
-            await self._send(
-                {
-                    "type": "SPEND",
-                    "cubes_d": 0,
-                    "score_d": "0",
-                    "pips_d": f"-{int(round(spent))}",
-                }
-            )
-            await self._sleep(0.15)
+        is_f3_finale = (self.flor == 3 and flor_local_level >= 6)
+        if not is_f3_finale:
+            spent = self._shop_decide_and_buy(static_shop=static_shop)
+            # Rebuild draw pile AFTER shop changes so newly bought dice enter immediately & pruned dice are gone
+            self._refill_draw_pile()
+            if spent > 0:
+                await self._send(
+                    {
+                        "type": "SPEND",
+                        "cubes_d": 0,
+                        "score_d": "0",
+                        "pips_d": f"-{int(round(spent))}",
+                    }
+                )
+                await self._sleep(0.15)
+        else:
+            self._record("进入第3层终局过场阶段，保持静默配合", "run")
+
         await self._send({"type": "BARRIER_READY", "id": "shop"})
+
+        if is_f3_finale:
+            # Do NOT advertise ROLLS=5 into the F3 victory/finale cutscene (where host rolls=0)!
+            self._rolls_advertised = True
+            self._save_state()
+            return
 
         # Advance expected next global level for native set_rolls() and advertise ONCE (no double-echo!)
         self.level += 1
