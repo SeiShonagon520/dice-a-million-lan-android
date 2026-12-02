@@ -1223,19 +1223,18 @@ function coop_apply_coop_targets()
     obj_runctrl.target_n = variable_clone(global.coop.solo_target_n);
     if (global.coop.is_coop_run)
     {
-        // v0.33: x4 quota (was x2 in v0.3). v0.32's bilateral DELTA sync
-        // makes both players' rings contribute to the shared pool, so
-        // combined scoring on identical rings effectively doubles vs solo.
-        // x4 target compensates for the extra contribution + keeps coop
-        // meaningfully challenging.
+        // v0.33: x4 quota for human-to-human (two clients + two ring sets).
+        // Cloud Bot runs headless with a single local ring set on host, so use
+        // fair x2 targets when paired with the cloud bot!
+        var _mult = global.coop.peer_is_bot ? 2 : 4;
         for (var _i = 0; _i < array_length(obj_runctrl.target); _i++)
-            obj_runctrl.target[_i] *= 4;
+            obj_runctrl.target[_i] *= _mult;
         for (var _i = 0; _i < array_length(obj_runctrl.target_n); _i++)
         {
             for (var _j = 0; _j < array_length(obj_runctrl.target_n[_i]); _j++)
-                obj_runctrl.target_n[_i][_j] *= 4;
+                obj_runctrl.target_n[_i][_j] *= _mult;
         }
-        coop_log("apply_coop_targets: x4 goals for coop run");
+        coop_log("apply_coop_targets: x" + string(_mult) + " goals (peer_is_bot=" + string(global.coop.peer_is_bot) + ")");
     }
 }
 
@@ -1644,6 +1643,17 @@ function coop_send_roll_commit()
     }
     if (instance_exists(obj_boss) && variable_instance_exists(obj_boss, "boss") && is_struct(obj_boss.boss) && variable_struct_exists(obj_boss.boss, "ide"))
         _msg.boss_ide = obj_boss.boss.ide;
+    if (instance_exists(obj_deckctrl) && variable_instance_exists(obj_deckctrl, "rings") && is_array(obj_deckctrl.rings))
+    {
+        var _ring_ids = [];
+        for (var _ri = 0; _ri < array_length(obj_deckctrl.rings); _ri++)
+        {
+            var _robj = obj_deckctrl.rings[_ri];
+            if (instance_exists(_robj) && variable_instance_exists(_robj, "ring") && is_struct(_robj.ring) && variable_struct_exists(_robj.ring, "ide"))
+                array_push(_ring_ids, _robj.ring.ide);
+        }
+        _msg.rings = _ring_ids;
+    }
     coop_send(_msg);
 }
 

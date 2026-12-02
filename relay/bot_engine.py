@@ -104,22 +104,25 @@ ENCHANT_CN_NAMES: dict[str, str] = {
 
 STRATEGY_PRESETS: dict[str, dict] = {
     "saver": {
-        "label": "省钱让经济",
-        "desc": "优先把共享点数留给你买核心，只在余额宽裕时补关键乘区与精简牌库（单次最多花 14%）",
-        "spend_ratio": 0.14,
-        "reserve_mult": 1.5,
+        "label": "稳健搭档",
+        "desc": "绝不花你的共享点数！机器人每关独立成长：稳步换乘区并精简初始骰，陪你体验平衡合作",
+        "tier_boost": 0,
+        "enchant_every": 2,
+        "thin_per_shop": 1,
     },
     "balanced": {
-        "label": "均衡配合",
-        "desc": "兼顾留经济与乘区构筑，围绕全桌倍率+高基数联动发力（单次最多花 25%）",
-        "spend_ratio": 0.25,
-        "reserve_mult": 0.95,
+        "label": "强力带飞",
+        "desc": "绝不花你的共享点数！每关稳定购入玻璃/黄金/钻石全桌乘区并精准贴回响/富饶，中后期强力放大你的输出",
+        "tier_boost": 1,
+        "enchant_every": 1,
+        "thin_per_shop": 2,
     },
     "carry": {
-        "label": "全力构筑带飞",
-        "desc": "积极购入钻石/玻璃/黄金/象牙乘区并精准贴回响与富饶附魔，强力拉高全桌爆发（单次最多花 42%）",
-        "spend_ratio": 0.42,
-        "reserve_mult": 0.55,
+        "label": "爽局大佬",
+        "desc": "绝不花你的共享点数！第 1 关起极速成型回响玻璃(×4)/回响钻石(×25)+富饶d100，专治卡关纯粹爽玩",
+        "tier_boost": 2,
+        "enchant_every": 1,
+        "thin_per_shop": 3,
     },
 }
 
@@ -177,22 +180,21 @@ ENCHANT_BASE_PRICE = 55
 THIN_BASE_PRICE = 24
 
 # Smart character complement map:
-# Balances shared rolls floor((host+bot)/2), starter kit power (hollow starts with 3x glass!,
-# pink gives charm=2.0 half-price + ivory scaling, black gives 6 rolls + strong kit,
-# binary matches binary's parity protection!)
+# Prioritizes strong starter decks (`hollow` starts with 3x glass full-table x2 right on Turn 1!
+# `black` gives 6 rolls + 10 d6 + 5 strong expanded dice; `cyan` boosts yellow/green rolls!)
 COMPLEMENT_MAP: dict[str, list[str]] = {
-    "yellow": ["cyan", "black", "purple"],      # yellow(1 roll) + cyan(8 rolls) -> 4 rolls!
-    "green":  ["cyan", "pink", "black"],        # green(4 rolls) + cyan(8 rolls) -> 6 rolls!
-    "static": ["pink", "red", "hollow"],        # offset static's 0.5 charm with pink's 2.0 charm
-    "binary": ["binary", "pink", "black"],      # pure odd/even starter deck protects host binary!
-    "cyan":   ["hollow", "pink", "green"],      # cyan(8 rolls, 1 hand) loves hollow(3x glass) or pink
-    "purple": ["hollow", "pink", "green"],      # purple(6 rolls, 3 hand) pairs well with 5-hand multiplier host
-    "blue":   ["pink", "hollow", "black"],
-    "hollow": ["pink", "black", "cyan"],
-    "white":  ["pink", "hollow", "black"],
-    "red":    ["hollow", "pink", "black"],
+    "yellow": ["cyan", "black", "hollow"],      # yellow(1 roll) + cyan(8 rolls) -> 4 rolls!
+    "green":  ["cyan", "hollow", "black"],      # green(4 rolls) + cyan(8 rolls) -> 6 rolls!
+    "static": ["hollow", "black", "pink"],      # hollow brings 3x glass immediately!
+    "binary": ["binary", "hollow", "black"],    # pure odd/even starter deck protects host binary!
+    "cyan":   ["hollow", "black", "green"],     # cyan(8 rolls, 1 hand) loves hollow(3x glass, 5 hand)
+    "purple": ["hollow", "black", "green"],     # purple(6 rolls, 3 hand) pairs with hollow(3x glass)
+    "blue":   ["hollow", "black", "pink"],
+    "hollow": ["black", "cyan", "pink"],
+    "white":  ["hollow", "black", "cyan"],      # white + hollow = instant Turn 1 x2/x4/x8 glass!
+    "red":    ["hollow", "black", "cyan"],
     "pink":   ["hollow", "black", "cyan"],
-    "black":  ["pink", "hollow", "red"],
+    "black":  ["hollow", "cyan", "pink"],
 }
 
 
@@ -559,6 +561,7 @@ class CoopBotSession:
             "charm": self.charm,
             "shared_pips_est": round(self.shared_pips_est),
             "bot_total_spent": round(self.bot_total_spent),
+            "mult_count": sum(1 for d in self.deck if d.ide in MULTIPLIER_PROFILES),
             "strategy": self.strategy,
             "preferred_char": self.preferred_char,
             "pause_spending": self.pause_spending,
@@ -661,7 +664,7 @@ class CoopBotSession:
         self._record(f"已加入云端房间 {self.room_code}，等待开局", "lobby")
         await self._sleep(0.25)
         if not self.my_char_ide and not self.in_run and not self.closed:
-            initial = self.preferred_char if self.preferred_char != "auto" else "pink"
+            initial = self.preferred_char if self.preferred_char != "auto" else "hollow"
             await self._pick_char(initial)
 
     def _choose_complementary_char(self, host_ide: str) -> str:
@@ -796,13 +799,19 @@ class CoopBotSession:
     # ------------------------------------------------------------------
     # Whole-Hand Multiplicative Synergy Solver (reads host's ROLL_COMMIT!)
     # ------------------------------------------------------------------
-    def _analyze_host_hand(self, host_dice: list[dict], boss_ide: str) -> dict:
+    def _analyze_host_hand(
+        self,
+        host_dice: list[dict],
+        boss_ide: str,
+        host_rings: list[str] | None = None,
+    ) -> dict:
         host_base = 0.0
         host_mult = 1.0
         host_faces_1_6 = 0
         odd_only = True
         even_only = True
         has_any_host = len(host_dice) > 0
+        ring_set = {str(r) for r in (host_rings or [])}
 
         for hd in host_dice:
             if not isinstance(hd, dict):
@@ -824,13 +833,13 @@ class CoopBotSession:
             if not info.get("all_even", False):
                 even_only = False
 
-        # Determine if parity discipline matters (host is binary, or boss bans odd/even)
+        # Determine if parity discipline matters (host is binary, has parity ring, or boss bans odd/even)
         prefer_parity: str | None = None
         if boss_ide == "odd":
             prefer_parity = "even"
         elif boss_ide == "even":
             prefer_parity = "odd"
-        elif self.host_char_ide == "binary" and has_any_host:
+        elif (self.host_char_ide == "binary" or "parity" in ring_set) and has_any_host:
             if odd_only and not even_only:
                 prefer_parity = "odd"
             elif even_only and not odd_only:
@@ -842,6 +851,7 @@ class CoopBotSession:
             "host_faces_1_6": host_faces_1_6,
             "prefer_parity": prefer_parity,
             "boss_ide": boss_ide,
+            "host_rings": ring_set,
         }
 
     def _score_hand_subset(self, subset: tuple[BotDeckDie, ...], ctx: dict) -> float:
@@ -894,6 +904,7 @@ class CoopBotSession:
         self,
         host_dice: list[dict] | None = None,
         boss_ide: str = "",
+        host_rings: list[str] | None = None,
     ) -> list[dict]:
         hand: list[BotDeckDie] = []
         seen_ids: set[int] = set()
@@ -915,7 +926,7 @@ class CoopBotSession:
             # Keep top candidates (max 9 -> C(9,5)=126 subsets, <0.15ms) for exact subset synergy optimization
             ranked = sorted(hand, key=lambda d: self.catalog.die_score(d.to_wire()), reverse=True)
             pool = ranked[: min(len(ranked), max(k + 4, 9))]
-            ctx = self._analyze_host_hand(host_dice or [], boss_ide)
+            ctx = self._analyze_host_hand(host_dice or [], boss_ide, host_rings=host_rings)
             best_subset = max(
                 itertools.combinations(pool, k),
                 key=lambda sub: self._score_hand_subset(sub, ctx),
@@ -1020,110 +1031,70 @@ class CoopBotSession:
         return removed
 
     def _shop_decide_and_buy(self, static_shop: bool = False) -> float:
+        """
+        Independent Bot Progression (ZERO drain on host's shared wallet!):
+        - 100% of shared pips stay with the human player for rings & core dice.
+        - Every single shop visit guarantees real, visible Bot deck growth scaled by
+          the chosen Power Tier (`saver` 稳健搭档 / `balanced` 强力带飞 / `carry` 爽局大佬).
+        """
         self.shop_visits += 1
 
         if self.pause_spending:
-            self._record(f"第{self.flor}层 第{self.level}关商店：已开启「暂停花钱」，0 消费留给你", "shop")
+            self._record(f"第{self.flor}层 第{self.level}关商店：已暂停机器人自动构筑", "shop")
             self._save_state()
             return 0.0
 
         preset = STRATEGY_PRESETS.get(self.strategy, STRATEGY_PRESETS["balanced"])
-        tier = self._current_target_tier()
+        tier_boost = int(preset.get("tier_boost", 1))
+        enchant_every = max(1, int(preset.get("enchant_every", 1)))
+        thin_per_shop = max(1, int(preset.get("thin_per_shop", 2)))
 
-        # On D6 normal shop (not staticshop), unspent pips are halved on exit!
-        # Spend BEFORE halving (matching native obj_shop_nextround_Step_0.gml) and lower reserve slightly.
-        d6_tax_applies = (self.difficulty >= 6 and not static_shop)
-        base_reserve = {0: 25.0, 1: 75.0, 2: 240.0, 3: 680.0}[tier]
-        reserve = base_reserve * float(preset["reserve_mult"]) * (0.65 if d6_tax_applies else 1.0)
+        # Compute effective target tier:
+        #   saver (boost=0):    L1->T1, L2-4->T1, L5-8->T2, L9+->T3
+        #   balanced (boost=1): L1->T1(glass), L2-5->T2(gold/ivory/d100), L6+->T3(diamond/d20translucid)
+        #   carry (boost=2):    L1->T2(gold/ivory/d100+glass), L3+->T3(diamond/d20translucid)
+        base_tier = self._current_target_tier()
+        eff_tier = min(3, max(1, base_tier + tier_boost))
+        if self.strategy == "carry" and self.shop_visits >= 3:
+            eff_tier = 3
+        elif self.strategy == "balanced" and self.shop_visits >= 5:
+            eff_tier = 3
 
-        if self.shared_pips_est < reserve:
-            self._record(
-                f"第{self.flor}层 第{self.level}关商店：共享点数约 {int(self.shared_pips_est)}，优先留给你消费",
-                "shop",
-            )
-            if d6_tax_applies:
-                self.shared_pips_est *= 0.5
-            self._save_state()
-            return 0.0
+        actions: list[str] = []
 
-        spend_ratio = float(preset["spend_ratio"]) * (1.2 if d6_tax_applies else 1.0)
-        budget = (self.shared_pips_est - reserve * 0.45) * min(0.55, spend_ratio)
-        if budget < 6.0:
-            if d6_tax_applies:
-                self.shared_pips_est *= 0.5
-            self._save_state()
-            return 0.0
+        # Action 1: ALWAYS add 1 verified Carry Core Die (multiplier or high-base anchor)
+        new_ide = self._pick_shop_die(eff_tier)
+        new_die = BotDeckDie(ide=new_ide, level=0)
+        # In `carry` mode (or F2+ in `balanced`), newly bought core dice can arrive pre-enchanted!
+        if self.strategy == "carry" or (self.strategy == "balanced" and self.shop_visits >= 3 and self.rng.random() < 0.45):
+            if new_ide in ECHO_TARGET_DICE:
+                new_die.enchant_ide, new_die.enchant_number_ide = ENCHANT_ECHO
+                new_die.enchant_type = "enchant"
+            elif new_ide in WEALTH_TARGET_DICE and self.catalog.die_base_ev(new_ide) >= 10.0:
+                new_die.enchant_ide, new_die.enchant_number_ide = ENCHANT_WEALTH
+                new_die.enchant_type = "enchant"
+        self.deck.append(new_die)
+        en_lbl = ENCHANT_CN_NAMES.get(new_die.enchant_ide, "")
+        actions.append(f"加入核心 [{new_die.ide}{('·' + en_lbl) if en_lbl else ''}]")
 
-        enchant_price = max(12, round((ENCHANT_BASE_PRICE + (self.flor - 1) * 25) / self.charm))
-        thin_price = max(6, round(THIN_BASE_PRICE / self.charm))
-        junk_count = sum(1 for d in self.deck if d.ide in JUNK_DICE)
+        # Action 2: Targeted Enchant on an existing un-enchanted core die (`echo` on mults, `wealth` on d100/d20)
+        if self.shop_visits % enchant_every == 0:
+            ench_pick = self._find_best_enchant_target()
+            if ench_pick is not None:
+                target_die, (e_ide, e_num) = ench_pick
+                target_die.enchant_ide = e_ide
+                target_die.enchant_type = "enchant"
+                target_die.enchant_number_ide = e_num
+                actions.append(f"为 [{target_die.ide}] 贴上「{ENCHANT_CN_NAMES.get(e_ide, e_ide)}」")
 
-        spent = 0.0
+        # Action 3: Actively thin weak starter junk (`d3`/`d4`/`bottlecap`/`gray`/`hollow`)
+        thinned = self._thin_weakest_dice(thin_per_shop, exclude=new_die)
+        if thinned:
+            actions.append(f"清理低效骰 [{'、'.join(thinned)}]")
 
-        # Decision 1: Targeted high-ROI Enchant (`echo` on multiplier, `wealth` on d100/joined/d20)
-        ench_pick = self._find_best_enchant_target()
-        if ench_pick is not None and enchant_price <= budget and (self.shop_visits >= 2 or ench_pick[0].ide in ("diamond", "glass", "gold", "ivory", "d100")):
-            target_die, (e_ide, e_num) = ench_pick
-            target_die.enchant_ide = e_ide
-            target_die.enchant_type = "enchant"
-            target_die.enchant_number_ide = e_num
-            spent = float(enchant_price)
-            thinned = self._thin_weakest_dice(1 if junk_count >= 4 else 0, exclude=target_die)
-            trim_txt = f"，顺手清理 [{'、'.join(thinned)}]" if thinned else ""
-            self._record(
-                f"商店花费 {int(spent)} 点：给核心 [{target_die.ide}] 贴上「{ENCHANT_CN_NAMES.get(e_ide, e_ide)}」附魔{trim_txt}",
-                "shop",
-            )
-
-        # Decision 2: Pure Deck Thinning when deck is bloated with junk (e.g. green 30x d6 or hollow/D2 gray)
-        elif junk_count >= 5 and len(self.deck) >= 16 and thin_price <= budget and self.shop_visits % 3 == 0:
-            thinned = self._thin_weakest_dice(2)
-            if thinned:
-                spent = float(thin_price)
-                self._record(
-                    f"商店花费 {int(spent)} 点：精简牌库，移除 {len(thinned)} 颗低效骰 [{'、'.join(thinned)}]",
-                    "shop",
-                )
-
-        # Decision 3: Buy a verified Carry Core Die (multiplier or high-base anchor)
-        if spent <= 0.0:
-            best_tier = tier
-            while best_tier > 0 and self._tier_price(best_tier) > budget:
-                best_tier -= 1
-            price = self._tier_price(best_tier)
-            if price > budget or price <= 0:
-                if d6_tax_applies:
-                    self.shared_pips_est *= 0.5
-                self._save_state()
-                return 0.0
-
-            new_ide = self._pick_shop_die(best_tier)
-            new_die = BotDeckDie(ide=new_ide, level=0)
-            ench_txt = ""
-            # Higher floors occasionally roll pre-enchanted shop dice (matching native targeted enchant!)
-            if self.flor >= 2 and self.rng.random() < 0.30:
-                if new_ide in ECHO_TARGET_DICE:
-                    new_die.enchant_ide, new_die.enchant_number_ide = ENCHANT_ECHO
-                    new_die.enchant_type = "enchant"
-                    ench_txt = "（回响）"
-                elif new_ide in WEALTH_TARGET_DICE and self.catalog.die_base_ev(new_ide) >= 10.0:
-                    new_die.enchant_ide, new_die.enchant_number_ide = ENCHANT_WEALTH
-                    new_die.enchant_type = "enchant"
-                    ench_txt = "（富饶）"
-            self.deck.append(new_die)
-            spent = float(price)
-            # Aggressively trim weak starter dice when deck exceeds lean target
-            trim_cap = 2 if len(self.deck) >= 18 else 1
-            thinned = self._thin_weakest_dice(trim_cap, exclude=new_die)
-            trim_txt = f"，淘汰 [{'、'.join(thinned)}]" if thinned else ""
-            self._record(f"商店花费 {int(spent)} 点：购入核心 [{new_die.ide}]{ench_txt}{trim_txt}", "shop")
-
-        self.shared_pips_est = max(0.0, self.shared_pips_est - spent)
-        self.bot_total_spent += spent
-        if d6_tax_applies:
-            self.shared_pips_est *= 0.5
+        self._record(f"第{self.flor}层 第{self.level}关独立成长（不花你的点数）：" + "，".join(actions), "shop")
         self._save_state()
-        return spent
+        return 0.0
 
     # ------------------------------------------------------------------
     # Inbound frame handler
@@ -1252,15 +1223,16 @@ class CoopBotSession:
                     self.level = max(1, _safe_int(msg["level"], self.level))
                     self.rolls_base = self.calc_round_rolls(self.level)
                 host_dice = msg.get("dice") if isinstance(msg.get("dice"), list) else []
+                host_rings = msg.get("rings") if isinstance(msg.get("rings"), list) else []
                 boss_ide = str(msg.get("boss_ide", ""))
-                self._spawn(self._handle_roll_barrier(host_dice=host_dice, boss_ide=boss_ide))
+                self._spawn(self._handle_roll_barrier(host_dice=host_dice, boss_ide=boss_ide, host_rings=host_rings))
             return
 
         if t == "BARRIER_READY":
             bid = str(msg.get("id", ""))
             if bid == "roll":
                 if self.in_run and not self._roll_in_flight:
-                    self._spawn(self._handle_roll_barrier(host_dice=[], boss_ide=""))
+                    self._spawn(self._handle_roll_barrier(host_dice=[], boss_ide="", host_rings=[]))
             elif bid == "shop":
                 if "pips" in msg:
                     self.shared_pips_est = max(0.0, parse_big_num(msg["pips"]))
@@ -1350,7 +1322,12 @@ class CoopBotSession:
         else:
             await self._send({"type": "ROLLS", "rolls": self.current_rolls})
 
-    async def _handle_roll_barrier(self, host_dice: list[dict], boss_ide: str) -> None:
+    async def _handle_roll_barrier(
+        self,
+        host_dice: list[dict],
+        boss_ide: str,
+        host_rings: list[str] | None = None,
+    ) -> None:
         if not self.in_run or self._roll_in_flight:
             return
         self._roll_in_flight = True
@@ -1358,7 +1335,7 @@ class CoopBotSession:
             await self._sleep(0.30)
             if not self.in_run or self.closed:
                 return
-            dice_payload = self._draw_and_select_dice(host_dice=host_dice, boss_ide=boss_ide)
+            dice_payload = self._draw_and_select_dice(host_dice=host_dice, boss_ide=boss_ide, host_rings=host_rings)
             self.rolls_in_round += 1
             self.current_rolls = max(0, self.current_rolls - 1)
             await self._send({"type": "ROLL_COMMIT", "dice": dice_payload, "owner": "guest"})

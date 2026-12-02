@@ -296,22 +296,22 @@
       <div id="statsGrid" class="stats-grid">
         <div class="stat"><div class="k">你的角色</div><div class="v" id="stHostChar">-</div></div>
         <div class="stat"><div class="k">机器人角色</div><div class="v mint" id="stBotChar">-</div></div>
-        <div class="stat" id="statPipsBox"><div class="k">估算共享点数</div><div class="v gold" id="stPips">0</div></div>
-        <div class="stat" id="statDeckBox"><div class="k">机器人已花 / 牌库</div><div class="v" id="stSpentDeck">0 / 0颗</div></div>
+        <div class="stat" id="statPipsBox"><div class="k">你的共享点数</div><div class="v gold" id="stPips">0</div></div>
+        <div class="stat" id="statDeckBox"><div class="k">乘区核心 / 牌库</div><div class="v" id="stSpentDeck">0 / 0颗</div></div>
       </div>
     </div>
 
-    <!-- Primary Control: Economy & Strategy -->
+    <!-- Primary Control: Power Tier & Growth -->
     <div class="card">
       <div class="card-hd">
-        <div class="card-title">配合风格与花钱策略</div>
-        <div class="card-hint">随时可切，下一家商店立刻生效</div>
+        <div class="card-title">队友强度与构筑风格</div>
+        <div class="card-hint">机器人独立成长、不花你的钱，随时可切</div>
       </div>
       <div class="seg-grid" id="strategyGrid"></div>
       <button id="pauseBtn" type="button" class="pause-bar" onclick="togglePause()">
         <div>
-          <div class="t" id="pauseTitle">暂停商店花钱</div>
-          <div class="d" id="pauseDesc">想自己攒钱买大件时打开，机器人这几关一分钱都不花，再按立刻恢复</div>
+          <div class="t" id="pauseTitle">暂停机器人自动构筑</div>
+          <div class="d" id="pauseDesc">如果想让机器人暂时保持当前牌库不再变强，打开此开关，再按立刻恢复</div>
         </div>
         <div class="switch"></div>
       </button>
@@ -517,7 +517,7 @@ async function togglePause() {
   if (selectedRoomCode) payload.room_code = selectedRoomCode;
   const r = await apiPost('/api/config', payload);
   if (!r) return;
-  showToast(next ? '已暂停花钱，全部点数留给你' : '已恢复商店自动构筑');
+  showToast(next ? '已暂停机器人自动构筑' : '已恢复机器人每关独立成长');
   await poll(true);
 }
 
@@ -646,7 +646,7 @@ function render(data) {
     document.getElementById('statsGrid').classList.toggle('two-col', !inRun);
     if (inRun) {
       document.getElementById('stPips').textContent = formatCompact(bot.shared_pips_est);
-      document.getElementById('stSpentDeck').textContent = formatCompact(bot.bot_total_spent) + ' / ' + bot.deck_size + '颗';
+      document.getElementById('stSpentDeck').textContent = (bot.mult_count || 0) + '乘区 / ' + bot.deck_size + '颗';
     }
   }
 
@@ -675,7 +675,7 @@ function render(data) {
   // Pause spending toggle
   const pb = document.getElementById('pauseBtn');
   pb.classList.toggle('on', !!cfg.pause_spending);
-  document.getElementById('pauseTitle').textContent = cfg.pause_spending ? '已暂停花钱（再点恢复）' : '暂停商店花钱';
+  document.getElementById('pauseTitle').textContent = cfg.pause_spending ? '已暂停自动构筑（再点恢复）' : '暂停机器人自动构筑';
 
   // Character picker (safe DOM creation + diff guard)
   document.getElementById('charHint').textContent = (bot && bot.phase === 'in_run')

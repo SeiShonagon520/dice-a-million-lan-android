@@ -251,11 +251,15 @@ async def run_tests() -> None:
             s2, _ = await wait_for_type(hr, "STATE_SYNC")
             assert s2["scoring"] is False
 
-            # Shop barrier with authoritative LOW pips -> 0 spend, and advances to L2 rolls=7 ONCE
+            # Shop barrier with independent growth: Bot NEVER drains host's shared pips (0 SPEND!),
+            # yet ALWAYS upgrades its deck every shop visit!
+            deck_before = [d.to_wire() for d in server.rooms[bot_room_code].bot.deck]
             await send_msg(hw, {"type": "BARRIER_READY", "id": "shop", "pips": "10", "flor": 1, "level": 1, "static_shop": False})
             sb, seen_low = await wait_for_type(hr, "BARRIER_READY")
             assert sb["id"] == "shop"
-            assert not any(m.get("type") == "SPEND" for m in seen_low)
+            assert not any(m.get("type") == "SPEND" for m in seen_low), "Independent bot must never drain host pips!"
+            deck_after = [d.to_wire() for d in server.rooms[bot_room_code].bot.deck]
+            assert deck_after != deck_before, "Bot must grow its deck even when host has low pips!"
             r_next, _ = await wait_for_type(hr, "ROLLS")
             assert r_next["rolls"] == 7, f"Expected native L2 cyan rolls=7, got {r_next['rolls']}"
             # Host echoes averaged L2 rolls=4 -> bot MUST NOT echo 7 again!
@@ -263,12 +267,12 @@ async def run_tests() -> None:
             await asyncio.sleep(0.05)
             assert server.rooms[bot_room_code].bot.current_rolls == 4
 
-            # Shop barrier with authoritative HIGH pips -> Bot buys verified core & sends negative SPEND
+            # Second shop visit also grows independently with 0 host SPEND
             await send_msg(hw, {"type": "BARRIER_READY", "id": "shop", "pips": "800", "flor": 1, "level": 2, "static_shop": False})
             sb2, seen_high = await wait_for_type(hr, "BARRIER_READY")
             assert sb2["id"] == "shop"
-            spends = [m for m in seen_high if m.get("type") == "SPEND"]
-            assert len(spends) == 1 and float(spends[0]["pips_d"]) < 0
+            assert not any(m.get("type") == "SPEND" for m in seen_high)
+            assert server.rooms[bot_room_code].bot.snapshot()["mult_count"] >= 1
 
             # --- Test 3: Multiplexed HTTP on SAME port (auth, 401/409/400/413) ---
             sc, html_b = await http_req(port, "GET", "/")
