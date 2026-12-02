@@ -25,10 +25,19 @@ android {
 
 	signingConfigs {
         release {
-            storeFile file("D:/game/DiceAMillion-LAN/tools/android.keystore")
-            storePassword "android"
-            keyAlias "default_alias"
-            keyPassword "android"
+            def ksPropsFile = file("../../../keystore/keystore.properties")
+            def ksProps = new Properties()
+            if (ksPropsFile.exists()) {
+                ksPropsFile.withInputStream { ksProps.load(it) }
+            }
+            def primaryKs = file("../../android.keystore")
+            def backupKs = file("../../../keystore/android.keystore")
+            storeFile ksProps.getProperty("storeFile")
+                ? file(ksProps.getProperty("storeFile"))
+                : (primaryKs.exists() ? primaryKs : backupKs)
+            storePassword ksProps.getProperty("storePassword", "android")
+            keyAlias ksProps.getProperty("keyAlias", "default_alias")
+            keyPassword ksProps.getProperty("keyPassword", "android")
         }
     }
 

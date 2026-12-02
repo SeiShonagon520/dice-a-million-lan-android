@@ -10,8 +10,13 @@ tools/GameMaker-Installer-*.exe
 tools/EmptyRunner/
 tools/*.csx
 tools/android.keystore
-tools/*.jks
-tools/*.keystore
+keystore/
+keystore.properties
+SIGNING_INFO*.txt
+*.jks
+*.keystore
+*.p12
+*.pem
 
 # Android build artifacts, binaries, proprietary assets & caches
 tools/AndroidRunnerBuild/.gradle/
