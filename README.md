@@ -64,6 +64,13 @@
 - **🇨🇳 全量中文联机 UI 与重设计 6×2 选人界面**：
   - 全部联机大厅、顶部状态横幅、投掷/商店等待屏障、地图投票标签均基于内置 `fnt_cjk`（Noto Sans SC）全量汉化。
   - 重设计 **6×2 十二角色卡片界面**（白掌、红掌、绿掌、紫掌、双色掌、蓝掌、静噪掌、黄掌、空掌、苍白掌、黑手、青掌），带「已选 / 队友」实时角标与底部中文属性/能力说明栏。
+- **💾 独立联机存档与随时续玩**：
+  - 联机进度自动隔离保存至独立文件 `coop_run_<profile>.sav`，**绝不覆盖单人模式存档**。
+  - 双方随时可退出到主菜单或关闭游戏；下次重新配对进大厅后自动校验 `run_id`，房主端一键点击 **「继续上次合作 (第X层 第Y关)」** 即可从上次中断处继续。
+- **🔄 心跳保活与局内断线重连**：
+  - 内置 3 秒 `PING/PONG` 心跳与 12 秒静默断线检测，防止手机锁屏/切后台导致卡死。
+  - **短暂断网**：双方自动保存进度，访客端每 2.5 秒自动静默重连，重连后自动校准共享池并重发未完成的投掷/商店/投票屏障。
+  - **闪退或杀后台重开**：房主保持对局监听并广播 `[对局中 第X层 - 点击重连]`，访客重开游戏进入「加入房间」即可一键重回当前对局。
 - **🤝 深度双人合作机制**（基于 [Pildu/multidice](https://github.com/Pildu/multidice) 适配与加固）：
   - **4 倍合作目标 + 双向 Delta 同步**：双方点数/筹码实时双向同步，回合结算与商店离开采用双端屏障等待。
   - **真实骰子注入协同**：队友选定的骰子通过 `ROLL_COMMIT` 注入对方桌面生成真实 `obj_dice` 实例参与本地物理与算分，完整兼容戒指、附魔与特殊骰联动。
@@ -125,6 +132,13 @@
 > [!TIP]
 > 手机输入的房主 IP 会自动持久化保存在应用可写目录 `coop_relay.txt` 中，下次打开无需重复输入。如需在 Windows 上启动可选中继服务端，直接双击 [relay/start_lan_relay.bat](relay/start_lan_relay.bat) 即可自动显示本机局域网 IP 并启动监听。
 
+### 断线重连与续玩未完存档
+
+- **中途想停下，改天继续玩**：双方直接通过暂停菜单返回主菜单即可，进度会自动保存到独立的合作存档文件（不会影响单人存档）。下次两人重新连接配对后，房主端会出现绿色按钮 **「继续上次合作 (第X层 第Y关)」**，点击即可接着玩。
+- **打到一半有人锁屏/掉线**：
+  - 房主界面顶部会提示 `队友已断线，等待重连（进度已保存，也可回主菜单）`，无需退出等待队友即可。
+  - 访客若未关闭 App，网络恢复后 **2.5 秒内自动重连**；若 App 已闪退关闭，重新打开点 **「双人合作」→「加入房间」**，点击绿色高亮的 **`[对局中 第X层 - 点击重连]`** 即可无缝回到局内。
+
 ---
 
 <a id="display-adaptation"></a>
@@ -175,21 +189,37 @@ sequenceDiagram
 ---
 
 <a id="build"></a>
-## 🛠️ 自行编译指南（Windows）
+## 🛠️ 新手保姆级一键打包教程（Windows）
 
-### 前置准备
+无需手动敲复杂命令，仓库已内置**自动环境检测 + 自动导入资源 + 自动生成签名密钥**的一键打包脚本 [build_apk.bat](build_apk.bat) / [build_apk.ps1](build_apk.ps1)。
 
-- **正版游戏资源**：Steam PC 版《Dice A Million》（`v1.1.0.8`）目录内的 `data.win`（备份为 `extracted/data_orig.win`）、`mus.dat`、`snd.dat`、`resources/`、`text/`
-- **字节码注入工具**：[UndertaleModCli](https://github.com/UnderminersTeam/UndertaleModTool) `v0.9.2.0+`（放置于 `tools/utmt-cli/UndertaleModCli.exe`）
-- **安卓构建环境**：JDK 17、Android SDK（`build-tools 35.0.0`、`platforms/android-35`）、GameMaker LTS `2026.0.0.23` Android VM Runtime、个人签名密钥 `tools/android.keystore`
+### 第一步：准备基础工具（首次仅需配置一次）
 
-### 方式一：一键打包脚本（推荐）
+1. **安装 JDK 17**：下载并安装 [Microsoft OpenJDK 17](https://learn.microsoft.com/java/openjdk/download#openjdk-17)（默认路径安装即可，脚本会自动识别）。
+2. **安装 Android SDK**：安装 Android Studio 或命令行版 Android SDK（确保安装 `Android 15 (API 35)` 与任意版本 `Build-Tools`，默认位于 `%LOCALAPPDATA%\Android\Sdk`）。
+3. **准备字节码注入工具**：下载 [UndertaleModCli](https://github.com/UnderminersTeam/UndertaleModTool/releases)（`v0.9.2.0` 或更新版本），解压到仓库的 `tools\utmt-cli\` 目录，确保存在 `tools\utmt-cli\UndertaleModCli.exe`。
+4. **准备 GameMaker Android VM 运行时**：使用 GameMaker LTS `2026.0.0.23` 导出 Android VM 运行时库（`arm64-v8a` / `armeabi-v7a` 的 `libyoyo.so`）放入 `tools\AndroidRunnerBuild\com.countlessnights.diceamillionlan\src\main\jniLibs\`。
 
-仓库内置 [build_apk.ps1](build_apk.ps1)，自动完成 **UTMT 注入 → 同步 `game.droid` → Gradle 签名构建 → `apksigner` 验签 → 输出 APK 到 `output/`**：
+### 第二步：双击一键打包（最简单）
+
+1. 从 **GitHub Releases** 下载最新的源码/补丁包并解压（或 `git clone` 本仓库）。
+2. 确保电脑已安装 Steam 正版《Dice A Million》（`v1.1.0.8`）：
+   - **懒人方式 A（推荐）**：直接**双击 [build_apk.bat](build_apk.bat)**，脚本会自动扫描常见 Steam 盘符中的 `Dice A Million` 目录，自动复制 `data.win` 与 `mus.dat` / `snd.dat` / `resources` / `text`，自动生成本地签名密钥 `tools\android.keystore`，并完成注入、编译、签名与验签！
+   - **懒人方式 B（自定义目录）**：直接把你的 `Dice A Million` 游戏文件夹**拖到 [build_apk.bat](build_apk.bat) 图标上松手**即可自动开始打包。
+3. 等待约 1 分钟，看到 `Build succeeded` 后，成品安装包位于：
+   ```text
+   output\DiceAMillion-LAN-v1.1.0.8.apk
+   ```
+4. 将 APK 发送到两台安卓手机安装（允许安装未知来源应用）即可开黑！
+
+### 进阶命令行参数（可选）
 
 ```powershell
-# 完整编译（注入 GML + Gradle 构建 + 签名校验）
+# 完整编译（自动检测 JDK / Android SDK / Steam 游戏目录 / 自动生成 keystore）
 powershell -ExecutionPolicy Bypass -File ".\build_apk.ps1"
+
+# 指定正版 Steam 游戏目录
+powershell -ExecutionPolicy Bypass -File ".\build_apk.ps1" -GameDir "D:\SteamLibrary\steamapps\common\Dice A Million"
 
 # 仅修改了 Java / Gradle 配置，跳过 GML 注入
 powershell -ExecutionPolicy Bypass -File ".\build_apk.ps1" -SkipPatch

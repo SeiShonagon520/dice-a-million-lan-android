@@ -64,6 +64,12 @@ Zero-Relay Hotspot P2P · Adaptive Borderless Fullscreen · Localized Co-op UI �
 - **🎨 Redesigned 6×2 Character Picker & Localized Co-op UI**:
   - Clean **6×2 character card grid** showcasing all 12 hands with color-tinted borders, self/teammate badges, and a bottom stats & ability preview panel rendered with `fnt_cjk`.
   - Localized lobby, top status banner, roll/shop waiting barriers, and map vote indicators.
+- **💾 Isolated Co-op Saves & Anytime Resume**:
+  - Co-op progress is automatically saved to an isolated `coop_run_<profile>.sav` file without ever touching your solo `run_<profile>.sav`.
+  - When both players reconnect in the lobby, matching `run_id` saves unlock a one-tap **Resume Co-op Run** button for the host.
+- **🔄 Heartbeat & Mid-Run Reconnect**:
+  - 3s `PING/PONG` heartbeat with 12s silent-drop detection prevents freezes when a phone locks or switches apps.
+  - Mid-run disconnects auto-save on both devices; the host keeps listening and broadcasts an `[In-Run]` beacon while the guest auto-retries every 2.5s (or rejoins from the room list after an app restart), automatically reconciling shared currency and active barriers.
 - **🤝 Deep Co-op Gameplay Sync** (adapted & hardened from [Pildu/multidice](https://github.com/Pildu/multidice)):
   - **x4 Shared Goals & Bilateral Delta Sync**: Pips/cubes sync in real time via signed deltas, with two-player barriers on round completion and shop exit.
   - **Real Peer Dice Injection**: Peer dice are spawned locally as real `obj_dice` instances (`coop_peer=true`) via `ROLL_COMMIT` so native physics, scoring, and ring synergies trigger accurately.

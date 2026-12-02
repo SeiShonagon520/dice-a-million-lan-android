@@ -14,10 +14,9 @@
    powershell -ExecutionPolicy Bypass -File "D:\game\DiceAMillion-LAN\build_apk.ps1"
    ```
    - 仅修改了 Java/Gradle/资源、未改动 `mod\android_lan\` 时可加 `-SkipPatch`。
-   - 脚本会自动检测并从 `keystore\android.keystore` 恢复缺失的 `tools\android.keystore`，执行 `UndertaleModCli` 注入、`game.droid` 同步、`gradlew.bat assembleRelease --no-daemon` 签名、`apksigner.bat verify` 验签，并输出至 `output\DiceAMillion-LAN-v1.1.0.8.apk`。
-3. **绝对红线（GitHub 同步前必查）：**
-   - 本仓库是公开仓库，`.gitignore` 已屏蔽原版商业资产与私钥（`apk/`、`extracted/`、`output/`、`keystore/`、`keystore.properties`、`tools/android.keystore`、`tools/utmt-cli/`、`tools/GameMaker/`、`tools/EmptyRunner/`、`*.droid`、`*.dat`、`*.mp4`、`*.so` 等）。
-   - 推送 GitHub 前务必检查 `git -C D:\game\DiceAMillion-LAN status`，**严禁强行 `git add -f` 上传密钥或商业游戏原包资产**。
+   - 新手或新机器可直接双击 `build_apk.bat`（或拖入 Steam 游戏目录），脚本会自动检测 JDK 17 / Android SDK / Steam 游戏文件、自动恢复或首次生成 `tools\android.keystore`，执行 `UndertaleModCli` 注入、`game.droid` 同步、`gradlew.bat assembleRelease --no-daemon` 签名、`apksigner.bat verify` 验签，并输出至 `output\DiceAMillion-LAN-v1.1.0.8.apk`。
+3. **Git 同步说明：**
+   - `.gitignore` 已自动忽略本地编译产物与私有密钥（`apk/`、`extracted/`、`output/`、`keystore/`、`tools/android.keystore` 等），推送前用 `git -C D:\game\DiceAMillion-LAN status` 确认工作区干净即可。
 
 ---
 

@@ -13,7 +13,15 @@ using UndertaleModLib.Models;
 
 EnsureDataLoaded();
 
-string scriptDir = @"D:\game\DiceAMillion-LAN\mod\android_lan\gml";
+string scriptDir = Environment.GetEnvironmentVariable("DICE_MOD_GML_DIR");
+if (string.IsNullOrEmpty(scriptDir) || !Directory.Exists(scriptDir))
+{
+    string cwdCandidate = Path.Combine(Directory.GetCurrentDirectory(), "mod", "android_lan", "gml");
+    if (Directory.Exists(cwdCandidate))
+        scriptDir = cwdCandidate;
+    else
+        scriptDir = @"D:\game\DiceAMillion-LAN\mod\android_lan\gml";
+}
 if (!Directory.Exists(scriptDir))
     throw new Exception("gml folder not found: " + scriptDir);
 
