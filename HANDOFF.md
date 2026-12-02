@@ -1,7 +1,23 @@
-# Dice A Million 安卓局域网联机移植 — 项目交接文档
+# Dice A Million 安卓局域网联机移植 — 项目交接文档（HANDOFF）
 
 > **项目根目录：** `D:\game\DiceAMillion-LAN`  
-> **当前状态：** 已完成安卓真机/MuMu 模拟器（`2400×1080`）全流程实测、同热点免中继双人 P2P 联机、20:9 无黑边无拉伸全屏、全量汉化及 6×2 选人界面重构；最新已签名安装包位于 `output\DiceAMillion-LAN-v1.1.0.8.apk`，开源代码与文档已发布至公开 GitHub 仓库。
+> **GitHub 公开仓库：** `https://github.com/SeiShonagon520/dice-a-million-lan-android`（分支 `main`，已隔离版权资产与签名密钥）  
+> **最新状态：** 已完成 MuMu 模拟器（`2400×1080`）全流程实测、同热点免中继双人 P2P 联机、动态宽屏无黑边无拉伸全屏、全量中文汉化、6×2 角色选择弹窗重构、GitHub 图文仓库发布以及本机签名密钥冗余备份与一键构建脚本；最新已签名安装包位于 `output\DiceAMillion-LAN-v1.1.0.8.apk`（`202.43 MB`）。
+
+---
+
+## 0. 新对话接手快速指南（给下一任 AI）
+
+1. **所有改码与打包都在本机 `D:\game\DiceAMillion-LAN` 下进行**（如果默认终端 CWD 在临时目录，请显式使用 `D:\game\DiceAMillion-LAN` 或先切换目录）。
+2. **修改 GML 或 Java/Gradle 后，直接执行一键打包与验签脚本：**
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "D:\game\DiceAMillion-LAN\build_apk.ps1"
+   ```
+   - 仅修改了 Java/Gradle/资源、未改动 `mod\android_lan\` 时可加 `-SkipPatch`。
+   - 脚本会自动检测并从 `keystore\android.keystore` 恢复缺失的 `tools\android.keystore`，执行 `UndertaleModCli` 注入、`game.droid` 同步、`gradlew.bat assembleRelease --no-daemon` 签名、`apksigner.bat verify` 验签，并输出至 `output\DiceAMillion-LAN-v1.1.0.8.apk`。
+3. **绝对红线（GitHub 同步前必查）：**
+   - 本仓库是公开仓库，`.gitignore` 已屏蔽原版商业资产与私钥（`apk/`、`extracted/`、`output/`、`keystore/`、`keystore.properties`、`tools/android.keystore`、`tools/utmt-cli/`、`tools/GameMaker/`、`tools/EmptyRunner/`、`*.droid`、`*.dat`、`*.mp4`、`*.so` 等）。
+   - 推送 GitHub 前务必检查 `git -C D:\game\DiceAMillion-LAN status`，**严禁强行 `git add -f` 上传密钥或商业游戏原包资产**。
 
 ---
 
@@ -10,9 +26,9 @@
 1. **为什么没有直接改官方安卓安装包 `apk\yizhibaiwan.apk`：**
    * `yizhibaiwan.apk`（版本 `1.1.5`）是 GameMaker `[LLVM-Android]` **YYC 原生编译**，其 `assets\game.droid` 缺失 `CODE`/`VARI`/`FUNC` 字节码块，逻辑全部编入 `32.14 MB` 的 `lib\arm64-v8a\libyoyo.so`，`UndertaleModTool` 无法注入 GML。
 2. **最终采用的方案（PC 版 VM 字节码跨端 + 官方同代 VM 安卓 Runner 壳）：**
-   * **PC 源目录：** `D:\Game\Dice A Million\Dice A Million`（版本 `1.1.0.8`，`data.win` 为完整 VM 字节码，且自身已包含 `check_if_mobile()` 触控分支与 22 个内置 GLSL ES 着色器源码；外部资源 `mus.dat`、`snd.dat`、`resources\eb.mp4` 及两款 NotoSans 字体与安卓版完全一致）。
-   * **Runner 壳来源：** 在本机安装了 `GameMaker LTS 2026 (2026.0.0.16)`，通过用户免费账号授权使用 `Igor.exe` 拉取了 `2026.0.0.23` 官方 `android` VM 运行时模块，并用模板构建出独立的 Gradle 安卓工程 `tools\AndroidRunnerBuild`（含 `arm64-v8a` 与 `armeabi-v7a` 双架构 VM 版 `libyoyo.so`）。
-   * **联机 Mod 基础：** 基于开源项目 `Pildu/multidice`（已克隆至 `mod\multidice`），改写并适配至 `mod\android_lan\`。
+   * **PC 源目录：** `D:\Game\Dice A Million\Dice A Million`（版本 `1.1.0.8`，`data.win` 为完整 VM 字节码，自身已含 `check_if_mobile()` 触控分支与 22 个 GLSL ES 着色器源码；外部资源 `mus.dat`、`snd.dat`、`resources\eb.mp4` 及字体与安卓版兼容）。
+   * **Runner 壳来源：** 本机安装了 `GameMaker LTS 2026 (2026.0.0.16)`，通过 `Igor.exe` 拉取 `2026.0.0.23` 官方 `android` VM 运行时模块，构建出独立 Gradle 安卓工程 `tools\AndroidRunnerBuild`（含 `arm64-v8a` 与 `armeabi-v7a` 双架构 VM 版 `libyoyo.so`）。
+   * **联机 Mod 基础：** 基于开源项目 `Pildu/multidice`（本地保留于 `mod\multidice`，已加 `.gitignore`），深度改写为 `mod\android_lan\`。
 
 ---
 
@@ -20,23 +36,22 @@
 
 | 路径 | 用途说明 |
 | :--- | :--- |
-| `D:\game\DiceAMillion-LAN\output\DiceAMillion-LAN-v1.1.0.8.apk` | 最新构建并签名的安卓 APK（约 202.4 MB，包名 `com.countlessnights.diceamillionlan`） |
-| `D:\game\DiceAMillion-LAN\apk\yizhibaiwan.apk` | 用户提供的原版 YYC 安卓 APK（仅用于提取应用图标 `icon.png` / `adaptive_*` 与开屏图 `splash.png` / `portrait_splash.png`） |
-| `D:\Game\Dice A Million\Dice A Million\` | PC 原版游戏目录（`data.win`、`mus.dat`、`snd.dat`、`resources\`、`text\`） |
-| `D:\game\DiceAMillion-LAN\extracted\data_orig.win` | PC 原版 `data.win` 的干净备份（每次重新打补丁都应以此为输入） |
+| `D:\game\DiceAMillion-LAN\build_apk.ps1` | **一键打包脚本**：UTMT 注入 -> 同步 `game.droid` -> Gradle Release 签名 -> `apksigner` 验签 -> 输出 APK |
+| `D:\game\DiceAMillion-LAN\output\DiceAMillion-LAN-v1.1.0.8.apk` | 最新已签名安卓 APK（`202.43 MB`，包名 `com.countlessnights.diceamillionlan`） |
+| `D:\game\DiceAMillion-LAN\tools\android.keystore` | 主签名密钥文件（PKCS12，`alias: default_alias`，仅存于本机） |
+| `D:\game\DiceAMillion-LAN\keystore\android.keystore` | 本地冗余备份密钥（同目录附 `keystore.properties` 与 `SIGNING_INFO.txt`，仅存于本机） |
+| `D:\game\DiceAMillion-LAN\apk\yizhibaiwan.apk` | 原版 YYC 安卓 APK（仅用于提取图标与开屏图） |
+| `D:\game\DiceAMillion-LAN\extracted\data_orig.win` | PC `1.1.0.8` 原版 `data.win` 干净备份（每次打补丁的输入） |
 | `D:\game\DiceAMillion-LAN\extracted\game.droid` | 打完补丁后的最新安卓 VM 字节码输出 |
 | `D:\game\DiceAMillion-LAN\extracted\pc_decompiled\` | 反编译参考脚本（含 `_steam_refs.txt`、`obj_main_menu_*`、`obj_mouse_Step_0` 等） |
-| `D:\game\DiceAMillion-LAN\mod\multidice\` | 上游 `Pildu/multidice` 原始仓库 |
 | `D:\game\DiceAMillion-LAN\mod\android_lan\patch_android_lan.csx` | 安卓 LAN 移植专用 UTMT 补丁脚本 |
-| `D:\game\DiceAMillion-LAN\mod\android_lan\gml\` | 适配安卓触屏与动态 IP 的联机 GML 脚本与对象（28 个文件） |
-| `D:\game\DiceAMillion-LAN\relay\server.py` | 局域网 TCP 中继服务端（默认监听 `0.0.0.0:7777`，日志写到同目录 `sessions.log`） |
-| `D:\game\DiceAMillion-LAN\relay\start_lan_relay.bat` | Windows 一键启动中继脚本（自动打印本机局域网 IP） |
-| `D:\game\DiceAMillion-LAN\tools\utmt-cli\UndertaleModCli.exe` | UndertaleModCli `v0.9.2.0`（运行前需管道传入空标准输入以避免阻塞） |
-| `D:\game\DiceAMillion-LAN\tools\AndroidRunnerBuild\` | 独立 Gradle Runner 构建工程（已配置阿里云 Maven 镜像以绕过构建下载握手问题） |
-| `D:\game\DiceAMillion-LAN\tools\android.keystore` | 主签名密钥文件（已被 `.gitignore` 忽略，仅存于本机） |
-| `D:\game\DiceAMillion-LAN\keystore\android.keystore` | 本地冗余备份签名密钥（配合 `keystore.properties` 与 `SIGNING_INFO.txt` 一起仅存于本机） |
-| `D:\game\DiceAMillion-LAN\build_apk.ps1` | 一键重新注入 GML + Gradle 编译签名 + `apksigner` 验签脚本 |
-| `D:\game\DiceAMillion-LAN\tools\GameMaker\` | 本机安装的 GameMaker LTS 2026 (`2026.0.0.16`) |
+| `D:\game\DiceAMillion-LAN\mod\android_lan\gml\` | 联机、宽屏、汉化与触屏适配 GML 脚本与对象（31 个文件） |
+| `D:\game\DiceAMillion-LAN\relay\server.py` | 局域网 TCP 中继服务端（可选兜底方案，监听 `0.0.0.0:7777`） |
+| `D:\game\DiceAMillion-LAN\relay\start_lan_relay.bat` | Windows 一键启动中继脚本 |
+| `D:\game\DiceAMillion-LAN\tools\utmt-cli\UndertaleModCli.exe` | UndertaleModCli `v0.9.2.0`（调用时需管道传入 `"" |` 空标准输入） |
+| `D:\game\DiceAMillion-LAN\tools\AndroidRunnerBuild\` | 独立 Gradle Runner 构建工程（已配置阿里云 Maven 镜像及 `keystore.properties` 自动读取） |
+| `D:\game\DiceAMillion-LAN\docs\images\` | GitHub README 使用的 5 张 MuMu `2400×1080` 实机验收截图 |
+| `D:\game\DiceAMillion-LAN\README.md` / `README_EN.md` | 中英文图文开源文档 |
 
 ---
 
@@ -50,46 +65,40 @@
 
 ---
 
-## 4. 已完成的移植改动详情（`mod\android_lan\`）
+## 4. 已完成的移植改动详情（`mod\android_lan\` + `AndroidRunnerBuild`）
 
 1. **Steamworks 去依赖桩函数：**
-   * `patch_android_lan.csx` 会清空 `Data.Extensions`（移除 `Steamworks v2.1.5`）及对应的 13 个扩展函数表项。
-   * 在 10 个引用过 `steam_*` 的脚本/对象事件中，将全部 13 个调用替换为 `gml_GlobalScript_scr_steam_stubs.gml` 中的 `mob_steam_*` 安全空桩函数。
-2. **UTMT 0.9.2.0 编译器兼容修复：**
-   * `gml_GlobalScript_scr_coop_net.gml` 中 struct 字面量字段 `mod:` 改为 `"mod":`（否则新版本 UTMT 会报关键字错误）。
+   * `patch_android_lan.csx` 清空 `Data.Extensions`（移除 `Steamworks v2.1.5`）及 13 个扩展函数表项，并替换为 `gml_GlobalScript_scr_steam_stubs.gml` 中的 `mob_steam_*` 安全空桩函数。
+2. **UTMT 0.9.2.0 编译器兼容与核心 Bug 修复：**
+   * `gml_GlobalScript_scr_coop_net.gml` 中 struct 字面量字段 `mod:` 改为 `"mod":`。
+   * 修复单人模式未点开联机时 `global.coop` 未定义崩溃、Android `working_directory` 只读改为 `game_save_id`、直连失败 Socket 泄漏、以及 `1.1.0.8` 与上游脚本差异的 4 处兼容问题（`coppermind` 戒指、`obj_faceweight_medal` 清理、`save_master`、移动端右键防护）。
 3. **免中继手机直连（同热点/局域网 P2P）+ UDP 自动发现：**
-   * `coop_host_start()` 在房主端直接通过 `network_create_server_raw(network_socket_tcp, 7777, 2)` 监听 TCP 7777 端口，同时每 1 秒通过 UDP 7778 广播 `DICE_LAN_BEACON`；两台手机连同一热点或 Wi-Fi 即可直接联机，**不再需要电脑跑中继脚本**。
-   * 访客点击「加入房间」后通过 `coop_lan_browse_start()` 监听 UDP 7778 自动发现房主 IP 并一键加入；同时保留「房主 IP」手动修改（持久化至可写目录 `game_save_id + "coop_relay.txt"`）与「手动直连」兜底按钮。
-4. **全屏无黑边无拉伸 + 联机 Mod 全量汉化：**
-   * 安卓端 [RunnerActivity.java](file:///D:/game/DiceAMillion-LAN/tools/AndroidRunnerBuild/com.countlessnights.diceamillionlan/src/main/java/com/countlessnights/diceamillionlan/RunnerActivity.java) 启用 `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` 消除刘海/挖孔黑边；GML 端 `coop_update_widescreen_view()` 在 `obj_settings_Step_0` 中按屏幕实际宽高比扩展相机视野并同步 `application_surface` 与 `display_set_gui_size`，实现满屏无黑边且 1:1 无变形。
-   * 联机按钮、大厅界面、选人界面、顶部状态横幅、投掷/商店等待提示、地图投票标签全部汉化，并使用经字库校验 100% 覆盖的 `fnt_cjk` 字体渲染。
-   * 已修复单人模式未打开 CO-OP 时 `global.coop` 未定义崩溃、连接失败 Socket 泄漏锁死、以及 `1.1.0.8` 版本 4 处脚本差异回退（`coppermind` 戒指、`obj_faceweight_medal` 清理、`save_master`、移动端右键防护等）。
-5. **安卓 Runner 工程关键配置（`AndroidRunnerBuild`）：**
-   * `assets\options.ini` 已设为 `UseShaders=True`、`OrientLandscape=-1`、`OrientLandscapeFlipped=-1`。
-   * `build.gradle` 已配置 `useLegacyPackaging true` 及 `androidResources { noCompress += ['mp4', 'png'] }`，确保 `eb.mp4` 与 `splash.png` 不被压缩（`compress_type=0`）。
+   * `coop_host_start()` 在房主端直接 `network_create_server_raw(network_socket_tcp, 7777, 2)` 监听 TCP 7777，并每秒通过 UDP 7778 广播 `DICE_LAN_BEACON`；两台手机连接同一热点或 Wi-Fi 即可直连。
+   * 访客点击「加入房间」通过 `coop_lan_browse_start()` 监听 UDP 7778 自动发现房主，支持一键加入或手动输入 IP 直连（配置保存在 `game_save_id + "coop_relay.txt"`）。
+4. **多设备动态屏幕适应（无黑边、不拉伸变形）：**
+   * 安卓端 `RunnerActivity.java` 开启 `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`（兼容 Android 9+ 刘海与 Android 11+/14+ 边到边设置），`AndroidManifest.xml` 开启 `android:resizeable="true"`。
+   * GML 端 `coop_update_widescreen_view()` 在 `obj_settings_Step_0` 按每台设备实时的 `window_get_width()` / `window_get_height()` 围绕 `1366×768` 核心区自适应扩展视野：
+     * `> 16:9`（如 `19.5:9`、`20:9`、`21:9` 手机）：拉宽相机并用 `coop_draw_widescreen_display()` + `obj_ws_bg` 将当前房间底色与 `obj_bg.surf` 动态背景纹理自然补齐左右两翼。
+     * `= 16:9`：原生 `1366×768` 1:1 满屏。
+     * `< 16:9`（如 `16:10` / `4:3` 平板、折叠屏内屏）：拉高相机并由 `obj_ws_bg` 填满上下扩展区底色。
+   * GUI 层 `obj_netctrl_Draw_64` 根据 `display_get_gui_width()` / `display_get_gui_height()` 动态缩放顶部联机状态横幅与字号。
+5. **联机全量汉化与 6×2 选人弹窗重构：**
+   * 联机按钮、大厅、6×2 十二角色网格弹窗（含顶部「你 / 队友」已选状态、汉字角色名、属性栏与中文角色介绍预览）、顶部状态横幅、地图路线/投票等待提示全部汉化，统一使用经字库校验 100% 覆盖的 `fnt_cjk` 字体渲染。
+6. **安卓 Runner 工程关键配置（`AndroidRunnerBuild`）：**
+   * `assets\options.ini` 设为 `UseShaders=True`、`OrientLandscape=-1`、`OrientLandscapeFlipped=-1`。
+   * `build.gradle` 配置 `useLegacyPackaging true` 及 `androidResources { noCompress += ['mp4', 'png'] }`，且优先读取 `keystore\keystore.properties`，自动回退 `tools\android.keystore` 与 `keystore\android.keystore`。
 
 ---
 
-## 5. 修改后如何重新编译 APK（一键流程与签名说明）
+## 5. 本地签名密钥与手动打包参考
 
-### 一键打包（推荐，后续接手 AI 直接执行）
+### 本地签名密钥（仅存于本机，不入 Git）
+* **主密钥：** `D:\game\DiceAMillion-LAN\tools\android.keystore`
+* **本地备份：** `D:\game\DiceAMillion-LAN\keystore\android.keystore`
+* **密钥信息与配置文件：** `D:\game\DiceAMillion-LAN\keystore\keystore.properties`、`D:\game\DiceAMillion-LAN\keystore\SIGNING_INFO.txt`
+* **签名指纹（SHA-256）：** `10:B9:30:14:26:2D:EE:B2:DB:1D:02:A5:A0:03:9C:E6:F9:33:0C:6E:9A:99:DE:60:09:F2:68:38:87:FB:3C:96`
 
-```powershell
-# 完整流程：UTMT 注入 -> 同步 game.droid -> Gradle assembleRelease 签名 -> apksigner 验签 -> 输出到 output\
-powershell -ExecutionPolicy Bypass -File "D:\game\DiceAMillion-LAN\build_apk.ps1"
-
-# 若仅修改了 Java/Gradle 未改 GML，可跳过 UTMT 注入：
-powershell -ExecutionPolicy Bypass -File "D:\game\DiceAMillion-LAN\build_apk.ps1" -SkipPatch
-```
-
-### 本地签名密钥保存位置（不入 Git）
-
-* **主密钥路径：** `D:\game\DiceAMillion-LAN\tools\android.keystore`
-* **本地备份路径：** `D:\game\DiceAMillion-LAN\keystore\android.keystore`（同目录下附带 `keystore.properties` 与 `SIGNING_INFO.txt`，均已加入 `.gitignore`）
-* **自动兜底：** `build.gradle` 会优先读取 `keystore\keystore.properties`，若缺失则依次回退至 `tools\android.keystore` 与 `keystore\android.keystore`；`build_apk.ps1` 若检测到 `tools\android.keystore` 丢失也会自动从 `keystore\android.keystore` 恢复。
-
-### 手动分步命令参考
-
+### 手动分步命令（仅作备用，日常优先用 `.\build_apk.ps1`）
 ```powershell
 # 1. 重新生成 game.droid
 "" | & "D:\game\DiceAMillion-LAN\tools\utmt-cli\UndertaleModCli.exe" load "D:\game\DiceAMillion-LAN\extracted\data_orig.win" --scripts "D:\game\DiceAMillion-LAN\mod\android_lan\patch_android_lan.csx" -o "D:\game\DiceAMillion-LAN\extracted\game.droid" --overwrite -v
@@ -105,14 +114,21 @@ Pop-Location
 Copy-Item "D:\game\DiceAMillion-LAN\tools\AndroidRunnerBuild\com.countlessnights.diceamillionlan\build\outputs\apk\release\com.countlessnights.diceamillionlan-release.apk" "D:\game\DiceAMillion-LAN\output\DiceAMillion-LAN-v1.1.0.8.apk" -Force
 ```
 
-> **提示：** `UndertaleModCli.exe` 运行时必须在前面管道传入 `"" |`（空标准输入），否则在部分无交互终端下可能等待控制台输入而挂起。
-
 ---
 
-## 6. 已验证项与仓库说明
+## 6. 已验证状态与后续可推进任务
 
 ### 已验证
-- `patch_android_lan.csx` 编译注入通过（零报错，`QueueFindReplace` 全部命中）。
-- Gradle `assembleRelease` 与 `apksigner verify --print-certs` v1/v2 签名验证通过；`eb.mp4` 为非压缩存储。
-- MuMu 模拟器（`2400×1080` 横屏）实测：启动播放、主菜单 `双人联机` 入口、6×2 角色选择弹窗、同机/局域网 UDP 自动发现与 TCP 7777 联机配对、入局实景、20:9 无黑边无拉伸全屏、中文 `fnt_cjk` 渲染均通过验证。
-- 开源仓库已发布至 `https://github.com/SeiShonagon520/dice-a-million-lan-android`（已通过 `.gitignore` 严格隔离原版版权二进制、APK 与签名密钥）。
+- `build_apk.ps1` 一键全流程跑通并经 `apksigner verify --print-certs` 验签通过（`202.43 MB`）。
+- MuMu 模拟器（`2400×1080`）实机级验收通过：片头动画、主菜单 `双人联机` 按钮、创建/搜索房间、6×2 选人弹窗、双开联机配对与入局战斗、20:9 无黑边无拉伸全屏、中文 `fnt_cjk` 渲染正常。
+- 公开 GitHub 仓库已推送更新（`https://github.com/SeiShonagon520/dice-a-million-lan-android`），Topics 与中英文 README 已就位。
+
+### 下一阶段可继续优化 / 测试的事项
+1. **更多设备尺寸与刘海安全区实机验证：**
+   * 在真机或不同比例模拟器（`16:9`、`16:10` / `4:3` 平板、折叠屏、真机挖孔屏）实测表现。
+   * 如需增强 `< 16:9` 平板观感，可为 `obj_ws_bg` 上下延伸区补齐 `obj_bg.surf` 图案平铺；如有侧边深刘海遮挡边缘按钮的场景，可读取 Android `DisplayCutout` 安全边距做边缘 UI 微调。
+2. **双真机长局域网/同热点整局压测：**
+   * 使用两台真实手机连同一手机热点，完整走完多回合战斗、商店购买、路线选择/投票、遗物同步与断线重连体验，检查并打磨联机细节与报错提示。
+3. **可选：PC `1.1.0.8` 跨端联机适配与 GitHub 同步：**
+   * 若需要手机 ↔ PC 同玩，可为 PC 版 `data.win` 构建对齐协议的同版本 LAN Mod。
+   * 后续每次有稳定功能更新时，使用 `.\build_apk.ps1` 出包实测后，同步更新 `README.md`、`README_EN.md` 与 `HANDOFF.md` 并推送到 GitHub `main` 分支。
