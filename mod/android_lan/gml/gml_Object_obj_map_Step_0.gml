@@ -101,6 +101,13 @@ if (timed)
                 hovering_next = true;
                 if (global.mouse_left || (global.gamepad && global.a_key) || next_trigger)
                 {
+                    // Leaving the map directly into battle: clear any unconsumed map vote and inform peer.
+                    if (variable_global_exists("coop") && global.coop != undefined && global.coop.is_coop_run
+                        && (global.coop.my_map_vote != "" || global.coop.peer_map_vote != "" || global.coop.map_vote_resolved))
+                    {
+                        coop_clear_map_vote();
+                        coop_send({ type: "MAP_VOTE_CLEAR" });
+                    }
                     next_trigger = false;
                     nextwave = true;
                     ui_sound();
@@ -142,10 +149,11 @@ if (timed)
                 hovering_roll = true;
                 if (global.mouse_left || (global.gamepad && global.a_key))
                 {
-                    // COOP PATCH: cast vote instead of firing immediately.
-                    if (coop_should_intercept_map_click())
+                    // COOP PATCH: in co-op, always go through vote; never bypass on repeat clicks.
+                    if (variable_global_exists("coop") && global.coop != undefined && global.coop.is_coop_run)
                     {
-                        coop_cast_map_vote("roll");
+                        if (coop_should_intercept_map_click())
+                            coop_cast_map_vote("roll");
                     }
                     else
                     {
@@ -160,10 +168,11 @@ if (timed)
                 {
                     if (global.mouse_left || (global.gamepad && global.a_key))
                     {
-                        // COOP PATCH: cast vote instead of firing immediately.
-                        if (coop_should_intercept_map_click())
+                        // COOP PATCH: in co-op, always go through vote; never bypass on repeat clicks.
+                        if (variable_global_exists("coop") && global.coop != undefined && global.coop.is_coop_run)
                         {
-                            coop_cast_map_vote("skip");
+                            if (coop_should_intercept_map_click())
+                                coop_cast_map_vote("skip");
                         }
                         else
                         {
@@ -373,6 +382,7 @@ if (timed)
                         instance_destroy(obj_map);
                         instance_destroy(obj_map_point);
                         instance_destroy(obj_skiptoboss);
+                        coop_clear_map_vote();
                         if (instance_exists(obj_dice_particle))
                         {
                             instance_destroy(obj_dice_particle);

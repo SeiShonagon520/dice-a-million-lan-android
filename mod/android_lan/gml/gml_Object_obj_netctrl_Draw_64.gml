@@ -1,6 +1,7 @@
 // GUI-layer overlay (Draw Event 64 = Draw GUI): Chinese co-op status banner.
 if (!variable_global_exists("coop") || global.coop == undefined) exit;
 if (!global.coop.is_coop_run) exit;
+if (room != Room1) exit;
 
 var _show = false;
 var _txt  = "";
@@ -32,34 +33,41 @@ else if (global.coop.status_toast_timer > 0 && global.coop.status_toast != "")
 }
 else
 {
-    if (!global.coop.my_scoring && global.coop.peer_scoring)
+    if (!global.coop.my_scoring && global.coop.peer_scoring
+        && instance_exists(obj_deckctrl) && obj_deckctrl.state == obj_deckctrl.state_rolled)
     {
         _show = true;
         _txt  = "等待队友完成结算";
     }
 
-    if (global.coop.my_board_pick != undefined && global.coop.peer_board_pick == undefined)
+    if (instance_exists(obj_boardmap))
     {
-        _show = true;
-        _txt  = "等待队友选择路线";
-    }
-    else if (global.coop.my_board_pick == undefined && global.coop.peer_board_pick != undefined)
-    {
-        _show = true;
-        _txt  = "队友已选好路线，请点击选择";
+        if (global.coop.my_board_pick != undefined && global.coop.peer_board_pick == undefined)
+        {
+            _show = true;
+            _txt  = "等待队友选择路线";
+        }
+        else if (global.coop.my_board_pick == undefined && global.coop.peer_board_pick != undefined)
+        {
+            _show = true;
+            _txt  = "队友已选好路线，请点击选择";
+        }
     }
 
-    if (global.coop.my_map_vote != "" && global.coop.peer_map_vote == "")
+    if (instance_exists(obj_map) && obj_map.timed && !obj_map.nextwave)
     {
-        _show = true;
-        var _my_label = (global.coop.my_map_vote == "roll") ? "投掷" : "跳过";
-        _txt  = "你已投票「" + _my_label + "」，等待队友";
-    }
-    else if (global.coop.my_map_vote == "" && global.coop.peer_map_vote != "")
-    {
-        _show = true;
-        var _peer_label = (global.coop.peer_map_vote == "roll") ? "投掷" : "跳过";
-        _txt  = "队友已投票「" + _peer_label + "」，请你选择";
+        if (global.coop.my_map_vote != "" && global.coop.peer_map_vote == "")
+        {
+            _show = true;
+            var _my_label = (global.coop.my_map_vote == "roll") ? "投掷" : "跳过";
+            _txt  = "你已投票「" + _my_label + "」，等待队友";
+        }
+        else if (global.coop.my_map_vote == "" && global.coop.peer_map_vote != "")
+        {
+            _show = true;
+            var _peer_label = (global.coop.peer_map_vote == "roll") ? "投掷" : "跳过";
+            _txt  = "队友已投票「" + _peer_label + "」，请你选择";
+        }
     }
 }
 

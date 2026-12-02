@@ -129,8 +129,54 @@ if (global.coop.pending_live_sync != undefined)
 // Consume deferred mutual achievement unlocks & collection discoveries on the main thread.
 coop_process_pending_unlocks();
 
+// Apply shared extra-branch triggers (peer's "reward" card or dice-roll branch win) on the main thread.
+coop_sync_branch_wins_tick();
+
 // Periodic checkpoint autosave during active co-op run (guards mid-roll / transition).
 coop_maybe_autosave();
+
+// Defensive cleanup: clear stale LOCAL barrier / vote flags once we have moved to an incompatible phase.
+// Never blindly wipe peer_* flags during transitions where a faster teammate can pre-click 1-2s early;
+// peer_map_vote / peer_board_pick are only wiped once battle actively enters rolling/rolled.
+if (global.coop.is_coop_run && instance_exists(obj_shop))
+{
+    var _in_battle = (obj_shop.state == obj_shop.state_sleep || obj_shop.state == obj_shop.state_bossrush);
+    var _in_post_battle = (obj_shop.state == obj_shop.state_shop || obj_shop.state == obj_shop.state_booster || obj_shop.state == obj_shop.state_map);
+    var _battle_rolling = (instance_exists(obj_deckctrl)
+        && (obj_deckctrl.state == obj_deckctrl.state_rolling || obj_deckctrl.state == obj_deckctrl.state_rolled));
+
+    if (_in_battle)
+    {
+        if (!instance_exists(obj_map) || !obj_map.timed)
+        {
+            global.coop.my_map_vote = "";
+            global.coop.map_vote_resolved = false;
+            global.coop.map_vote_winner = "";
+            if (_battle_rolling)
+                global.coop.peer_map_vote = "";
+        }
+        if (!instance_exists(obj_boardmap))
+        {
+            global.coop.my_board_pick = undefined;
+            global.coop.board_applied = false;
+            if (_battle_rolling)
+                global.coop.peer_board_pick = undefined;
+        }
+        global.coop.my_shop_queued = false;
+        if (_battle_rolling)
+            global.coop.peer_shop_ready_gate = false;
+    }
+    else if (_in_post_battle)
+    {
+        global.coop.my_roll_queued = false;
+        global.coop.my_scoring = false;
+        if (obj_shop.state == obj_shop.state_shop || obj_shop.state == obj_shop.state_booster)
+        {
+            global.coop.peer_scoring = false;
+            global.coop.peer_scoring_since = 0;
+        }
+    }
+}
 
 // v0.17: pending_roll_dice queue is no longer used (ROLL_DIE replaced by
 // ROLL_COMMIT which is processed synchronously in coop_receive_roll_commit

@@ -138,6 +138,8 @@ global.coop = {
     peer_map_vote: "",
     map_vote_resolved: false,    // latched true once both votes were seen
     map_vote_winner: "",         // "roll" | "skip" — the resolution
+    // Shared extra-branch road unlock state (from peer's "reward" card or dice-roll win).
+    shared_branch_wins: { flor: -1, lvl: -1, up: false, down: false, from_card: false, popup_shown: false },
 };
 
 // Header separator + build marker at startup makes it easy to find each session in the log.

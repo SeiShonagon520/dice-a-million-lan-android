@@ -79,8 +79,8 @@ replacements = {
     '${YYAndroidExtensionIncludes}': '',
     '${YYAndroidMajorVersion}': '1',
     '${YYAndroidMinorVersion}': '1',
-    '${YYAndroidBuildVersion}': '9',
-    '${YYAndroidVersionCode}': '1010009',
+    '${YYAndroidBuildVersion}': '12',
+    '${YYAndroidVersionCode}': '1010012',
     '${YYAndroidInstallLocation}': 'auto',
     '${YYAndroidManifestAttributes}': '',
     '${YYAndroidManifestPermission}': (

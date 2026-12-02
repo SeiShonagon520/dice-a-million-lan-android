@@ -816,6 +816,7 @@ function coop_disconnect()
     global.coop.peer_map_vote = "";
     global.coop.map_vote_resolved = false;
     global.coop.map_vote_winner = "";
+    global.coop.shared_branch_wins = { flor: -1, lvl: -1, up: false, down: false, from_card: false, popup_shown: false };
     global.coop.lobby_list = [];
     global.coop.lan_hosts = [];
 }
@@ -934,6 +935,197 @@ function coop_rebase()
     {
         global.coop.last_sent_cubes = obj_deckctrl.cubes;
         global.coop.last_spend_cubes = obj_deckctrl.cubes;
+    }
+}
+
+// ============================================================================
+// Shared Extra Map Branch Trigger (Card "reward" & Dice-Roll Condition Win)
+// ============================================================================
+
+function coop_reset_shared_branch_wins()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    global.coop.shared_branch_wins = { flor: -1, lvl: -1, up: false, down: false, from_card: false, popup_shown: false };
+}
+
+function coop_broadcast_branch_card()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run || global.coop.socket < 0 || global.coop.peer_disconnected) return;
+    if (!instance_exists(obj_runctrl)) return;
+    coop_log("branch card 'reward' used -> broadcasting MAP_BRANCH_CARD F" + string(obj_runctrl.flor) + " L" + string(obj_runctrl.flor_local_level));
+    coop_send({
+        type: "MAP_BRANCH_CARD",
+        flor: obj_runctrl.flor,
+        lvl: obj_runctrl.flor_local_level
+    });
+}
+
+function coop_broadcast_branch_win(_mappoint)
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run || global.coop.socket < 0 || global.coop.peer_disconnected) return;
+    if (!instance_exists(obj_runctrl)) return;
+    var _fi = obj_runctrl.flor - 1;
+    var _li = obj_runctrl.flor_local_level + 1;
+    if (_fi < 0 || _fi >= array_length(obj_runctrl.map)) return;
+    if (_li < 0 || _li >= array_length(obj_runctrl.map[_fi])) return;
+    var _node = obj_runctrl.map[_fi][_li];
+    var _dir = -1;
+    if (_node.up == _mappoint) _dir = 0;
+    else if (_node.down == _mappoint) _dir = 1;
+    if (_dir < 0) return;
+    coop_log("branch cond won dir=" + string(_dir) + " -> broadcasting MAP_BRANCH_WIN F" + string(obj_runctrl.flor) + " L" + string(obj_runctrl.flor_local_level));
+    coop_send({
+        type: "MAP_BRANCH_WIN",
+        flor: obj_runctrl.flor,
+        lvl: obj_runctrl.flor_local_level,
+        dir: _dir
+    });
+}
+
+function coop_record_branch_win(_flor, _lvl, _up, _down, _from_card)
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    var _sb = global.coop.shared_branch_wins;
+    if (!is_struct(_sb) || _sb.flor != _flor || _sb.lvl != _lvl)
+    {
+        _sb = { flor: _flor, lvl: _lvl, up: false, down: false, from_card: false, popup_shown: false };
+    }
+    var _added = false;
+    if (_up && !_sb.up) { _sb.up = true; _added = true; }
+    if (_down && !_sb.down) { _sb.down = true; _added = true; }
+    if (_from_card)
+    {
+        _sb.from_card = true;
+        _sb.popup_shown = false; // always ensure peer gets the card trigger popup
+    }
+    else if (_added)
+    {
+        _sb.popup_shown = false; // allow opening picker for newly won branch
+    }
+    global.coop.shared_branch_wins = _sb;
+}
+
+function coop_sync_branch_wins_tick()
+{
+    if (!variable_global_exists("coop") || global.coop == undefined) return;
+    if (!global.coop.is_coop_run) return;
+    if (!instance_exists(obj_runctrl) || !instance_exists(obj_shop)) return;
+    var _sb = global.coop.shared_branch_wins;
+    if (!is_struct(_sb) || (_sb.flor < 0)) return;
+    if (!_sb.up && !_sb.down && !_sb.from_card) return;
+
+    // Clear once we move past that floor/level into battle.
+    if (obj_shop.state == obj_shop.state_sleep || obj_runctrl.flor > _sb.flor
+        || (obj_runctrl.flor == _sb.flor && obj_runctrl.flor_local_level > _sb.lvl))
+    {
+        coop_reset_shared_branch_wins();
+        return;
+    }
+
+    // Apply only when on the matching map node (and map is interactive, not leaving).
+    if (obj_shop.state != obj_shop.state_map || !instance_exists(obj_map) || !obj_map.timed || obj_map.nextwave)
+        return;
+    if (obj_runctrl.flor != _sb.flor || obj_runctrl.flor_local_level != _sb.lvl)
+        return;
+
+    var _fi = obj_runctrl.flor - 1;
+    var _li = obj_runctrl.flor_local_level + 1;
+    if (_fi < 0 || _fi >= array_length(obj_runctrl.map)) return;
+    if (_li < 0 || _li >= array_length(obj_runctrl.map[_fi])) return;
+
+    var _node = obj_runctrl.map[_fi][_li];
+    var _p_up = _node.up;
+    var _p_down = _node.down;
+    if (_p_up.ide == "none" && _p_down.ide == "none") return;
+
+    var _want_up = (_p_up.ide != "none") && (_sb.up || _sb.from_card);
+    var _want_down = (_p_down.ide != "none") && (_sb.down || _sb.from_card);
+    if (!_want_up && !_want_down) return;
+
+    // Check if local player has already merged a branch on this node.
+    var _merged_any = false;
+    with (obj_map_point)
+    {
+        if (num == _li && (merged[0] || merged[1]))
+            _merged_any = true;
+    }
+    if (_merged_any)
+    {
+        _sb.popup_shown = true;
+        return;
+    }
+
+    // Force-apply "won" state + mark all face icons green so local dice misses cannot overwrite it.
+    if (_want_up)
+    {
+        _p_up.cond.state = "won";
+        if (variable_struct_exists(_p_up.cond, "state_face") && is_array(_p_up.cond.state_face))
+        {
+            for (var _k = 0; _k < array_length(_p_up.cond.state_face); _k++)
+                _p_up.cond.state_face[_k] = 1;
+        }
+    }
+    if (_want_down)
+    {
+        _p_down.cond.state = "won";
+        if (variable_struct_exists(_p_down.cond, "state_face") && is_array(_p_down.cond.state_face))
+        {
+            for (var _k = 0; _k < array_length(_p_down.cond.state_face); _k++)
+                _p_down.cond.state_face[_k] = 1;
+        }
+    }
+
+    // If peer used the "reward" card, or if local isn't inside obj_diceroll yet (e.g. failed & closed),
+    // open obj_diceroll straight into branch selection (dice_done = true) once!
+    if (!_sb.popup_shown)
+    {
+        if (_sb.from_card)
+        {
+            _sb.popup_shown = true;
+            if (instance_exists(obj_diceroll))
+            {
+                if (instance_exists(obj_map_nextbutton)) instance_destroy(obj_map_nextbutton);
+                with (obj_diceroll_dice) exiting = true;
+                obj_diceroll.dice_done = true;
+            }
+            else
+            {
+                var _dic = instance_create_layer(0, 0, "hud", obj_diceroll);
+                _dic.dice_done = true;
+            }
+            if (!instance_exists(obj_skipbutton))
+            {
+                var _sk = instance_create_layer(1170, 100, "hud_dice", obj_skipbutton);
+                _sk.always_usable = true;
+                _sk.f = function()
+                {
+                    instance_destroy(obj_diceroll);
+                    instance_destroy();
+                };
+            }
+            audio_play_sound(snd_score, 10, false);
+            coop_show_toast("队友触发了路线分支，快选择奖励路线！", 200);
+        }
+        else if (!instance_exists(obj_diceroll))
+        {
+            _sb.popup_shown = true;
+            var _dic2 = instance_create_layer(0, 0, "hud", obj_diceroll);
+            _dic2.dice_done = true;
+            if (!instance_exists(obj_skipbutton))
+            {
+                var _sk2 = instance_create_layer(1170, 100, "hud_dice", obj_skipbutton);
+                _sk2.always_usable = true;
+                _sk2.f = function()
+                {
+                    instance_destroy(obj_diceroll);
+                    instance_destroy();
+                };
+            }
+            audio_play_sound(snd_score, 10, false);
+            coop_show_toast("队友已解锁额外路线，快选择奖励路线！", 200);
+        }
     }
 }
 
@@ -1149,14 +1341,15 @@ function coop_broadcast_spend_if_changed()
     // reset) call coop_rebase() right after mutating to snap last_spend_*
     // to the post-event value, so the next frame's change detector sees
     // no delta and no broadcast fires — both sides already agree.
-    var _changed = (_dc != 0)
-                || (is_real(_ds) && _ds != 0)
+    // Cubes (Boss special currency) are per-player independent so both players
+    // receive and spend their own cubes freely in the Boss Shop.
+    var _changed = (is_real(_ds) && _ds != 0)
                 || (is_real(_dp) && _dp != 0);
     if (_changed)
     {
         coop_send({
             type: "SPEND",
-            cubes_d: _dc,
+            cubes_d: 0,
             score_d: is_real(_ds) ? coop_big_to_str(_ds) : "0",
             pips_d:  is_real(_dp) ? coop_big_to_str(_dp) : "0"
         });
@@ -1288,17 +1481,8 @@ function coop_apply_spend(_msg)
     if (!variable_global_exists("score")) return;
     try
     {
-        // v0.32: apply signed deltas in either direction. See
-        // coop_broadcast_spend_if_changed for the shared-pool model.
-        if (variable_struct_exists(_msg, "cubes_d"))
-        {
-            var _dc = _msg.cubes_d;
-            if (is_real(_dc) && _dc != 0)
-            {
-                obj_deckctrl.cubes += _dc;
-                global.coop.last_spend_cubes = obj_deckctrl.cubes;
-            }
-        }
+        // v0.32+: apply signed deltas for shared score/pips only.
+        // Boss special currency (cubes) is kept independent per player.
         if (variable_struct_exists(_msg, "score_d"))
         {
             var _ds = coop_big_from_str(_msg.score_d);
@@ -1717,6 +1901,7 @@ function coop_start_run(_char, _difficulty, _seed, _run_id = "", _host_ide = "",
     global.coop.peer_map_vote = "";
     global.coop.map_vote_resolved = false;
     global.coop.map_vote_winner = "";
+    global.coop.shared_branch_wins = { flor: -1, lvl: -1, up: false, down: false, from_card: false, popup_shown: false };
 
     var _inst = instance_create_layer(0, 0, "transition", obj_transition);
     _inst.func = function()
@@ -1983,8 +2168,7 @@ function coop_apply_live_sync(_msg)
             global.score = coop_big_from_str(_msg.pips);
         if (variable_struct_exists(_msg, "score"))
             obj_runctrl.total_score = coop_big_from_str(_msg.score);
-        if (variable_struct_exists(_msg, "cubes") && is_real(_msg.cubes))
-            obj_deckctrl.cubes = _msg.cubes;
+        // Cubes are per-player independent: keep local obj_deckctrl.cubes untouched on reconnect/resume.
         if (variable_struct_exists(_msg, "rolls") && is_real(_msg.rolls) && _msg.rolls >= 0)
         {
             obj_deckctrl.rolls = _msg.rolls;
@@ -2009,13 +2193,13 @@ function coop_resend_active_barriers()
 {
     if (!variable_global_exists("coop") || global.coop == undefined) return;
     if (!global.coop.is_coop_run || global.coop.socket < 0) return;
-    if (global.coop.my_roll_queued)
+    if (global.coop.my_roll_queued && instance_exists(obj_rollbutton))
         coop_send_roll_commit();
-    if (global.coop.my_shop_queued)
+    if (global.coop.my_shop_queued && instance_exists(obj_shop_nextround))
         coop_send({ type: "BARRIER_READY", id: "shop" });
-    if (global.coop.my_map_vote != "")
+    if (global.coop.my_map_vote != "" && instance_exists(obj_map) && obj_map.timed && !obj_map.nextwave)
         coop_send({ type: "MAP_VOTE", vote: global.coop.my_map_vote });
-    if (global.coop.my_board_pick != undefined)
+    if (global.coop.my_board_pick != undefined && instance_exists(obj_boardmap))
         coop_send({ type: "BOARD_PICK", pos: global.coop.my_board_pick.pos, branch: global.coop.my_board_pick.branch, role: global.coop.role });
     coop_send({ type: "STATE_SYNC", scoring: global.coop.my_scoring });
 }
@@ -2072,6 +2256,7 @@ function coop_resume_run(_save_data, _sync_override = undefined)
     global.coop.peer_map_vote = "";
     global.coop.map_vote_resolved = false;
     global.coop.map_vote_winner = "";
+    global.coop.shared_branch_wins = { flor: -1, lvl: -1, up: false, down: false, from_card: false, popup_shown: false };
     global.coop.pending_peer_rolls = undefined;
 
     // Stash payload on global.coop so transition closure can access it cleanly.

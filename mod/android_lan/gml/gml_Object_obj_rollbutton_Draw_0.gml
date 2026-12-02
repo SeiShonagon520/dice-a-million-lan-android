@@ -12,7 +12,9 @@ if (setup)
     if (variable_global_exists("coop")
         && global.coop != undefined
         && global.coop.is_coop_run
-        && global.coop.my_roll_queued)
+        && global.coop.my_roll_queued
+        && !active
+        && (door || (instance_exists(obj_deckctrl) && obj_deckctrl.state == obj_deckctrl.state_menu)))
     {
         var _tick = floor(current_time / 350) mod 3;
         var _dots = (_tick == 0) ? "." : ((_tick == 1) ? ".." : "...");

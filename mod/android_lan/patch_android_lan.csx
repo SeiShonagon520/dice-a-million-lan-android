@@ -242,6 +242,24 @@ TryReplace("gml_Object_obj_boardmap_Draw_0",
     "obj_runctrl.board_pos += movedice[o].die.faces[movedice[o].image_index].value;",
     "if (!coop_board_pick_or_queue(movedice[o].die.faces[movedice[o].image_index].value, b)) break; obj_runctrl.board_pos += movedice[o].die.faces[movedice[o].image_index].value;");
 
+// Boss-clear special currency (cubes) converter:
+// Keep cubes per-player independent, while rebasing the symmetric leftover-pips drain
+// so neither player drains the other's pips before converting their own cubes.
+TryReplace("gml_Object_obj_cubesconverter_Step_0",
+    "        subtract_score(global.score);",
+    "        if (is_real(finalscore) && finalscore < 0) finalscore = 0;\n        subtract_score(global.score);\n        coop_rebase();");
+
+// Shared extra-branch road triggers:
+// 1) Special card "reward" used on map -> broadcast to peer so both players get branch choice.
+// 2) Normal map dice-roll branch condition win -> broadcast to peer so both players share the trigger.
+TryReplace("gml_GlobalScript_scr_card_functions",
+    "                    var _dic = instance_create_layer(0, 0, \"hud\", obj_diceroll);\n                    _dic.dice_done = true;",
+    "                    var _dic = instance_create_layer(0, 0, \"hud\", obj_diceroll);\n                    _dic.dice_done = true;\n                    coop_broadcast_branch_card();");
+
+TryReplace("gml_GlobalScript_scr_map_functions",
+    "    if (arg0.cond.state == \"won\")\n    {\n        audio_play_sound(snd_score, 10, false);\n    }",
+    "    if (arg0.cond.state == \"won\")\n    {\n        audio_play_sound(snd_score, 10, false);\n        coop_broadcast_branch_win(arg0);\n    }");
+
 // Mutual achievement & collection unlock sync during co-op runs.
 TryReplace("gml_GlobalScript_scr_achievement_functions",
     "    if (!arg2)\n    {\n        save_master(false, true, false);\n    }",
@@ -283,7 +301,8 @@ hookGroup.QueueAppend("gml_Object_obj_shop_nextround_Draw_0", @"
 if (setup && variable_global_exists(""coop"")
     && global.coop != undefined
     && global.coop.is_coop_run
-    && global.coop.my_shop_queued)
+    && global.coop.my_shop_queued
+    && instance_exists(obj_shop) && obj_shop.state == obj_shop.state_shop)
 {
     var _tick = floor(current_time / 350) mod 3;
     var _dots = (_tick == 0) ? ""."" : ((_tick == 1) ? "".."" : ""..."");
@@ -297,7 +316,7 @@ if (setup && variable_global_exists(""coop"")
 ");
 
 hookGroup.QueueAppend("gml_Object_obj_map_Draw_73", @"
-if (variable_global_exists(""coop"") && global.coop != undefined && global.coop.is_coop_run)
+if (timed && !nextwave && variable_global_exists(""coop"") && global.coop != undefined && global.coop.is_coop_run)
 {
     var _roll_btn_x = b_x + button_offset;
     var _skip_btn_x = b_x + (button_offset * 2);

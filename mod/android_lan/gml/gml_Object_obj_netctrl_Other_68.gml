@@ -437,6 +437,28 @@ switch (_type)
                     coop_map_vote_try_resolve();
                 }
             }
+            else if (_t == "MAP_VOTE_CLEAR")
+            {
+                coop_log("map vote cleared by peer leaving map");
+                global.coop.peer_map_vote = "";
+                if (!global.coop.map_vote_resolved)
+                    global.coop.my_map_vote = "";
+            }
+            else if (_t == "MAP_BRANCH_CARD")
+            {
+                var _bf = variable_struct_exists(_msg, "flor") ? _msg.flor : -1;
+                var _bl = variable_struct_exists(_msg, "lvl") ? _msg.lvl : -1;
+                coop_log("rx MAP_BRANCH_CARD F" + string(_bf) + " L" + string(_bl));
+                coop_record_branch_win(_bf, _bl, true, true, true);
+            }
+            else if (_t == "MAP_BRANCH_WIN")
+            {
+                var _wf = variable_struct_exists(_msg, "flor") ? _msg.flor : -1;
+                var _wl = variable_struct_exists(_msg, "lvl") ? _msg.lvl : -1;
+                var _wd = variable_struct_exists(_msg, "dir") ? _msg.dir : -1;
+                coop_log("rx MAP_BRANCH_WIN F" + string(_wf) + " L" + string(_wl) + " dir=" + string(_wd));
+                coop_record_branch_win(_wf, _wl, (_wd == 0), (_wd == 1), false);
+            }
             else if (_t == "STATE" || _t == "DELTA")
             {
                 // v0.18 legacy — silently drop frames from pre-v0.18 peers.
