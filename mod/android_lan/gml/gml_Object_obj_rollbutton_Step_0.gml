@@ -38,10 +38,14 @@ if (!setup)
     }
 }
 
-// v0.8: if we've already queued in coop and peer is now ready, fire deferred roll.
-if (coop_barrier_passed("roll"))
+// v0.8 / v0.35 fix: ONLY the instance that actually requested the roll click
+// (_coop_click_pending == true) may consume coop_barrier_passed("roll").
+// Otherwise during obj_shop.state_door (where BOTH battle door=false and
+// door=true obj_rollbutton instances exist), the older battle instance steals
+// and clears the barrier before the door instance can run fire_roll()!
+if (variable_instance_exists(self, "_coop_click_pending") && _coop_click_pending)
 {
-    if (variable_instance_exists(self, "_coop_click_pending") && _coop_click_pending)
+    if (coop_barrier_passed("roll"))
     {
         _coop_click_pending = false;
         fire_roll();

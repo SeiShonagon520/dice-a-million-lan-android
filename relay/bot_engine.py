@@ -461,6 +461,7 @@ class CoopBotSession:
         self._ready_task: asyncio.Task | None = None
         self._state_sync_task: asyncio.Task | None = None
         self._last_roll_commit_ts: float = 0.0
+        self._door_precommitted: bool = False
 
     def _record(self, text: str, kind: str = "info") -> None:
         self.events.appendleft(
@@ -713,6 +714,7 @@ class CoopBotSession:
         self.current_rolls = self.rolls_base
         self._rolls_advertised = False
         self._roll_in_flight = False
+        self._door_precommitted = False
         self.handsize = max(1, int(c["handsize"]) - (1 if (self.difficulty >= 5 and self.my_char_ide != "cyan") else 0))
         self.diceperturn = max(self.handsize, int(c["diceperturn"]) - (4 if (self.difficulty >= 5 and self.my_char_ide == "cyan") else 0))
         self.charm = max(0.5, float(c["charm"]))
@@ -768,6 +770,7 @@ class CoopBotSession:
         self.current_rolls = _safe_int(saved.get("current_rolls", self.rolls_base), self.rolls_base)
         self._rolls_advertised = True
         self._roll_in_flight = False
+        self._door_precommitted = False
         self.handsize = max(1, _safe_int(saved.get("handsize", 5), 5))
         self.diceperturn = max(self.handsize, _safe_int(saved.get("diceperturn", 8), 8))
         self.charm = max(0.5, float(saved.get("charm", 1.0)))
@@ -1369,14 +1372,27 @@ class CoopBotSession:
             self._state_sync_task.cancel()
 
         if empty_cutscene:
-            # F3 L21 victory cutscene / scripted empty-dice roll: reply fast with empty dice!
+            if self._door_precommitted:
+                # Door roll button already consumed our pre-committed ROLL_COMMIT synchronously
+                # inside its own click handler -> fire_roll() has already fired!
+                self._door_precommitted = False
+                self._record("终局大门已预放行，正在播放通关过场动画", "roll")
+                return
+            # Fallback if entered state_door without shop barrier: first reply clears the
+            # swallowed barrier on battle obj_rollbutton, then pre-arm for the door button's next tap.
             await self._sleep(0.05)
             if not self.in_run or self.closed:
                 return
             await self._send({"type": "ROLL_COMMIT", "dice": [], "owner": "guest"})
-            await self._send({"type": "BARRIER_READY", "id": "roll"})
-            self._record("配合过场/特殊空投掷，已快速放行", "roll")
+            await self._sleep(0.25)
+            if not self.in_run or self.closed:
+                return
+            await self._send({"type": "ROLL_COMMIT", "dice": [], "owner": "guest"})
+            self._door_precommitted = True
+            self._record("已为过场大门预放行，再次点击即可开启通关动画", "roll")
+            return
         else:
+            self._door_precommitted = False
             await self._sleep(0.25)
             if not self.in_run or self.closed:
                 return
@@ -1425,8 +1441,17 @@ class CoopBotSession:
         await self._send({"type": "BARRIER_READY", "id": "shop"})
 
         if is_f3_finale:
-            # Do NOT advertise ROLLS=5 into the F3 victory/finale cutscene (where host rolls=0)!
+            # F3 L6 shop -> state_door (victory door cutscene):
+            # 1) Do NOT advertise ROLLS=5 into the victory door cutscene.
+            # 2) Immediately pre-send ROLL_COMMIT {dice: []} so host's peer_roll_committed
+            #    is ALREADY true when the user taps the door obj_rollbutton (door=true).
+            #    This lets door obj_rollbutton consume the barrier synchronously inside its
+            #    own click handler before the offscreen battle obj_rollbutton (door=false)
+            #    can steal it on the next frame!
             self._rolls_advertised = True
+            self._door_precommitted = True
+            await self._send({"type": "ROLL_COMMIT", "dice": [], "owner": "guest"})
+            self._record("已预放行终局大门（点击投掷即可直接触发通关动画）", "run")
             self._save_state()
             return
 

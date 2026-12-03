@@ -278,13 +278,18 @@ async def run_tests() -> None:
             await send_msg(hw, {"type": "BARRIER_READY", "id": "shop", "pips": "0", "flor": 3, "level": 21, "flor_local_level": 6, "static_shop": False})
             sb3, _ = await wait_for_type(hr, "BARRIER_READY")
             assert sb3["id"] == "shop"
-            # Two rapid back-to-back empty cutscene ROLL_COMMITs must BOTH get empty ROLL_COMMIT replies (never dropped!)
+            # F3 L6 shop -> state_door: bot must IMMEDIATELY pre-send empty ROLL_COMMIT so the
+            # door obj_rollbutton (door=true) fires synchronously on first tap without battle button stealing it!
+            rc_pre, _ = await wait_for_type(hr, "ROLL_COMMIT")
+            assert rc_pre["dice"] == [], f"F3 L6 door pre-commit must have empty dice, got {rc_pre['dice']}"
+            # Host taps door button -> sends empty ROLL_COMMIT -> bot consumes _door_precommitted silently (no duplicate!)
+            await send_msg(hw, {"type": "ROLL_COMMIT", "dice": [], "owner": "host", "flor": 3, "level": 21})
+            await asyncio.sleep(0.05)
+            # Fallback: if a second empty ROLL_COMMIT arrives without pre-commit, bot sends clear + pre-arm
             await send_msg(hw, {"type": "ROLL_COMMIT", "dice": [], "owner": "host", "flor": 3, "level": 21})
             rc_c1, _ = await wait_for_type(hr, "ROLL_COMMIT")
-            assert rc_c1["dice"] == [], f"Cutscene empty roll should reply with empty dice, got {rc_c1['dice']}"
-            await send_msg(hw, {"type": "ROLL_COMMIT", "dice": [], "owner": "host", "flor": 3, "level": 21})
             rc_c2, _ = await wait_for_type(hr, "ROLL_COMMIT")
-            assert rc_c2["dice"] == [], f"Second rapid cutscene roll was dropped or non-empty: {rc_c2['dice']}"
+            assert rc_c1["dice"] == [] and rc_c2["dice"] == [], "Fallback cutscene pre-arm must send empty dice"
 
             # --- Test 3: Multiplexed HTTP on SAME port (auth, 401/409/400/413) ---
             sc, html_b = await http_req(port, "GET", "/")
